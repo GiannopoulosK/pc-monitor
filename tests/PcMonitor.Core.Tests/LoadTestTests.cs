@@ -56,4 +56,38 @@ public class LoadTestTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => test.RunAsync(hw, b, TimeSpan.FromSeconds(5), null, cts.Token));
         Assert.Equal(1, b.Stops);
     }
+
+    [Fact]
+    public async Task Burner_stopped_when_start_throws()
+    {
+        var hw = new FakeBackend(new[] { A }) { Snapshot = Snap(60, 50) };
+        var b = new ThrowingBurner();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Make().RunAsync(hw, b, TimeSpan.FromSeconds(5), null, default));
+        Assert.Equal(1, b.Stops);
+    }
+
+    private sealed class ThrowingBurner : ICpuBurner
+    {
+        public int Stops;
+        public void Start() => throw new InvalidOperationException("boom");
+        public void Stop() => Stops++;
+    }
+
+    [Fact]
+    public async Task Aborts_when_cpu_sensor_lost_for_more_than_3_samples()
+    {
+        var hw = new FakeBackend(new[] { A }) { Snapshot = Snap(double.NaN, 50) };
+        var r = await Make().RunAsync(hw, new Burner(), TimeSpan.FromSeconds(10), null, default);
+        Assert.True(r.Aborted);
+        Assert.Contains("CPU sensor lost", r.AbortReason);
+        Assert.Equal(4, r.Samples.Count);
+    }
+
+    [Fact]
+    public async Task Short_cpu_sensor_dropout_does_not_abort()
+    {
+        var hw = new FakeBackend(new[] { A }) { ReadFn = i => Snap(i is 1 or 2 or 3 ? null : 60, 50) };
+        var r = await Make().RunAsync(hw, new Burner(), TimeSpan.FromSeconds(8), null, default);
+        Assert.False(r.Aborted);
+    }
 }

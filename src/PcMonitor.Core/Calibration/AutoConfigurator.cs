@@ -1,0 +1,89 @@
+using System.Text.Json;
+using PcMonitor.Core.Control;
+using PcMonitor.Core.Curves;
+using PcMonitor.Core.Hardware;
+using PcMonitor.Core.Llm;
+using PcMonitor.Core.Profiles;
+
+namespace PcMonitor.Core.Calibration;
+
+public record AutoConfigResult(bool Ok, Profile? Proposed, IReadOnlyList<FanTestResult> FanTests,
+    IReadOnlyList<string> Notes, string? Error);
+
+/// <summary>
+/// Fan tests -> load test -> prompt -> Gemma -> validate -> proposed Profile. Never saves; the UI applies it.
+/// Fans are deliberately left at 100% when this returns (success, failure or cancel): the caller restarts
+/// the ControlLoop, which takes over from there.
+/// </summary>
+public sealed class AutoConfigurator
+{
+    private readonly IHardwareBackend _hw;
+    private readonly FanTest _fanTest;
+    private readonly LoadTest _loadTest;
+    private readonly ICpuBurner _burner;
+    private readonly Func<string, JsonElement, CancellationToken, Task<string>> _generate;
+    private readonly Settings _settings;
+    private readonly TimeSpan _loadDuration;
+
+    public AutoConfigurator(IHardwareBackend hw, FanTest fanTest, LoadTest loadTest, ICpuBurner burner,
+        Func<string, JsonElement, CancellationToken, Task<string>> generate, Settings settings, TimeSpan? loadDuration = null)
+    {
+        (_hw, _fanTest, _loadTest, _burner, _generate, _settings) = (hw, fanTest, loadTest, burner, generate, settings);
+        _loadDuration = loadDuration ?? TimeSpan.FromMinutes(2);
+    }
+
+    public async Task<AutoConfigResult> RunAsync(IProgress<string>? progress, CancellationToken ct)
+    {
+        var fans = _hw.Fans.Where(f => f.Controllable).ToList();
+        var tests = new List<FanTestResult>();
+        var notes = new List<string>();
+        foreach (var f in fans)
+        {
+            ct.ThrowIfCancellationRequested();
+            tests.Add(await _fanTest.RunAsync(_hw, f, progress, ct));
+        }
+
+        var load = await _loadTest.RunAsync(_hw, _burner, _loadDuration, progress, ct);
+        if (load.Aborted) notes.Add("Load test aborted early: " + load.AbortReason);
+
+        var sources = fans.ToDictionary(f => f.Id,
+            f => _settings.SourceOverrides?.TryGetValue(f.Id, out var s) == true ? s : DutyPlanner.DefaultSource(f));
+        var prompt = PromptBuilder.Build(fans, tests, load, sources, _settings.TriggerC);
+
+        progress?.Report("Asking " + _settings.Model + "...");
+        string json;
+        try { json = await _generate(prompt, ReplyParser.Schema, ct); }
+        catch (OllamaException e) { return Fail(tests, notes, e.Message); }
+
+        var outcome = ReplyParser.Parse(json, fans);
+        if (outcome.Reply is null) return Fail(tests, notes, string.Join(" ", outcome.Errors));
+        notes.AddRange(outcome.Errors);
+
+        var entries = new List<FanProfileEntry>();
+        foreach (var f in fans)
+        {
+            var t = tests.First(x => x.FanId == f.Id);
+            if (t.FixedSpeed)
+            {
+                notes.Add($"{f.Name} runs at a fixed speed; set that header to PWM or DC mode in BIOS to control it. It is not in the profile.");
+                continue;
+            }
+            var sugg = outcome.Reply.Curves.FirstOrDefault(c => c.FanId == f.Id);
+            FanCurve curve;
+            if (sugg is null)
+            {
+                curve = FanCurve.SafeDefault(t.StallDutyPct);
+                notes.Add($"Gemma gave no curve for {f.Name}; safe default used");
+            }
+            else curve = sugg.Curve;
+
+            var v = CurveValidator.Fix(curve, new FanLimits(t.StallDutyPct, _settings.TriggerC));
+            notes.AddRange(v.Fixes.Select(x => $"{f.Name}: {x}"));
+            entries.Add(new FanProfileEntry(f.Id, v.Curve, sources[f.Id], t.StallDutyPct, sugg?.Reason ?? ""));
+        }
+        return new AutoConfigResult(true, new Profile(DateTime.UtcNow, _settings.Model, entries), tests, notes, null);
+    }
+
+    private static AutoConfigResult Fail(List<FanTestResult> tests, List<string> notes, string error) =>
+        new(false, null, tests, notes, error);
+}
