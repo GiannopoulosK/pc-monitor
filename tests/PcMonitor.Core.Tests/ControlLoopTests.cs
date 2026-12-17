@@ -40,6 +40,23 @@ public class ControlLoopTests : IDisposable
     }
 
     [Fact]
+    public void Suspended_tick_only_writes_heartbeat_until_resumed()
+    {
+        var hw = new FakeBackend(new[] { F }) { Snapshot = Snap(30) };
+        using var loop = Make(hw, Prof());
+        var ticks = 0;
+        loop.Ticked += (_, _) => ticks++;
+        loop.Suspend();
+        loop.TickOnce();
+        Assert.Empty(hw.SetDutyCalls);
+        Assert.Equal(0, ticks);
+        Assert.Equal(_time.GetUtcNow().UtcTicks.ToString(), File.ReadAllText(_hb));
+        loop.Resume();
+        loop.TickOnce();
+        Assert.Single(hw.SetDutyCalls);
+    }
+
+    [Fact]
     public void Timer_ticks_each_second()
     {
         var hw = new FakeBackend(new[] { F }) { Snapshot = Snap(30) };

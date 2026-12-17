@@ -20,6 +20,7 @@ public sealed class ControlLoop : IDisposable
     private (double, double) _safetyCfg;
     private ITimer? _timer;
     private volatile bool _stopped;
+    private volatile bool _suspended;
 
     public event Action<SensorSnapshot, IReadOnlyDictionary<string, double>>? Ticked;
 
@@ -62,12 +63,23 @@ public sealed class ControlLoop : IDisposable
         }
     }
 
+    /// <summary>While suspended, ticks only write the heartbeat (keeps the guard quiet); nothing is read or set.</summary>
+    public void Suspend() => _suspended = true;
+
+    public void Resume() => _suspended = false;
+
     public void Dispose() => Stop();
 
     public void TickOnce()
     {
         lock (_lock)
         {
+            if (_suspended)
+            {
+                try { File.WriteAllText(_heartbeatPath, _time.GetUtcNow().UtcTicks.ToString()); }
+                catch (Exception e) { _log?.Invoke("Heartbeat write failed: " + e.Message); }
+                return;
+            }
             try
             {
                 var s = _settings();
