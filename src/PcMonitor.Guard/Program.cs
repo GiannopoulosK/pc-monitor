@@ -40,11 +40,16 @@ DateTime? ReadHeartbeat()
 }
 
 var started = DateTime.UtcNow;
+// A marker left by an earlier run would make a later crash look clean.
+if (File.Exists(cleanPath)) { try { File.Delete(cleanPath); Log("Deleted stale clean-exit marker at start."); } catch (Exception e) { Log("Could not delete stale clean-exit marker: " + e.Message); } }
+DateTime? lastGood = null;
 Log($"Guard started for pid {pid}, heartbeat {hbPath}");
 while (true)
 {
     var alive = Alive();
-    var action = GuardLogic.Decide(alive, ReadHeartbeat() ?? started, DateTime.UtcNow, !alive && File.Exists(cleanPath));
+    DateTime baseline;
+    (baseline, lastGood) = GuardLogic.EffectiveHeartbeat(ReadHeartbeat(), lastGood, started);
+    var action = GuardLogic.Decide(alive, baseline, DateTime.UtcNow, !alive && File.Exists(cleanPath));
     if (action == GuardAction.Exit)
     {
         try { File.Delete(cleanPath); } catch { }
@@ -57,16 +62,20 @@ while (true)
         // Deliberately NOT RestoreDefault / Dispose: LHM records a fan's "default" mode at the first write in each
         // process, so in this fresh process RestoreDefault (and Computer.Close()) would put back the dead app's
         // manual duty. 100% is safe; the app's next start resumes control; a reboot returns BIOS control.
-        try
+        int set = 0;
+        LhmBackend? hw = null;
+        for (int attempt = 1; attempt <= 3 && hw is null; attempt++)
         {
-            var hw = new LhmBackend();
+            try { hw = new LhmBackend(); }
+            catch (Exception e) { Log($"Backend open failed (attempt {attempt}/3): {e.Message}"); if (attempt < 3) Thread.Sleep(2000); }
+        }
+        if (hw is not null)
             foreach (var f in hw.Fans.Where(f => f.Controllable))
             {
-                try { hw.SetDuty(f.Id, 100); Log($"{f.Id} -> 100%"); }
+                try { hw.SetDuty(f.Id, 100); set++; Log($"{f.Id} -> 100%"); }
                 catch (Exception e) { Log($"{f.Id} SetDuty failed: {e.Message}"); }
             }
-        }
-        catch (Exception e) { Log("Backend open failed: " + e.Message); }
+        if (set == 0) { Log("FAILED: no fan could be set to 100%."); Environment.Exit(1); }
         Environment.Exit(0); // no dispose
     }
     Thread.Sleep(2000);

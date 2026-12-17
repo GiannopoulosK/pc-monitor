@@ -13,4 +13,13 @@ public static class GuardLogic
         if (!appProcessAlive) return appExitedCleanly ? GuardAction.Exit : GuardAction.Restore;
         return lastHeartbeatUtc is { } hb && nowUtc - hb > StaleAfter ? GuardAction.Restore : GuardAction.Wait;
     }
+
+    // Baseline for Decide. A failed/torn read keeps the last good value; a heartbeat older than the guard's own
+    // start (left over from a previous run) is clamped to the start time.
+    public static (DateTime Baseline, DateTime? LastGood) EffectiveHeartbeat(DateTime? read, DateTime? lastGood, DateTime started)
+    {
+        var good = read ?? lastGood;
+        var baseline = good is { } g && g > started ? g : started;
+        return (baseline, good);
+    }
 }

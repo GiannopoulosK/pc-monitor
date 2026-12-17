@@ -26,4 +26,30 @@ public class GuardLogicTests
 
     [Fact] public void DeadNoHeartbeatNotClean_Restores() =>
         Assert.Equal(GuardAction.Restore, GuardLogic.Decide(false, null, Now, false));
+
+    [Fact] public void Effective_NoReadNoLastGood_UsesStart()
+    {
+        var (b, g) = GuardLogic.EffectiveHeartbeat(null, null, Now);
+        Assert.Equal(Now, b); Assert.Null(g);
+    }
+
+    [Fact] public void Effective_TornRead_KeepsLastGood()
+    {
+        var good = Now.AddSeconds(30);
+        var (b, g) = GuardLogic.EffectiveHeartbeat(null, good, Now);
+        Assert.Equal(good, b); Assert.Equal(good, g);
+    }
+
+    [Fact] public void Effective_StaleFileFromPreviousRun_ClampedToStart()
+    {
+        var (b, _) = GuardLogic.EffectiveHeartbeat(Now.AddHours(-1), null, Now);
+        Assert.Equal(Now, b);
+    }
+
+    [Fact] public void Effective_FreshRead_Wins()
+    {
+        var fresh = Now.AddSeconds(5);
+        var (b, g) = GuardLogic.EffectiveHeartbeat(fresh, Now.AddSeconds(3), Now);
+        Assert.Equal(fresh, b); Assert.Equal(fresh, g);
+    }
 }
