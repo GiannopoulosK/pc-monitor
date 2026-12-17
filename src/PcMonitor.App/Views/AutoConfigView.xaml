@@ -59,6 +59,8 @@
         </Grid>
         <TextBlock Text="{Binding EmptyText}" Style="{StaticResource MutedWrap}" Margin="0,8,0,0"
                    Visibility="{Binding ShowEmptyText, Converter={StaticResource B2V}}"/>
+        <TextBlock Text="{Binding DryRunText}" Style="{StaticResource MutedWrap}" Margin="0,8,0,0"
+                   Visibility="{Binding ShowDryRunText, Converter={StaticResource B2V}}"/>
         <ItemsControl ItemsSource="{Binding Fans}" Margin="0,12,-12,0">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate>

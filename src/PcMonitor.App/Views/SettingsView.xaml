@@ -30,7 +30,7 @@
           <Grid MinHeight="56">
             <StackPanel VerticalAlignment="Center" Margin="0,8">
               <TextBlock Text="Trigger temperature"/>
-              <TextBlock Text="Every fan driven by CPU or GPU goes to 100% at this temperature (40 to 95 °C)." Style="{StaticResource Small}"/>
+              <TextBlock Text="Every fan goes to 100% when the CPU or GPU reaches this temperature, whatever it follows (40 to 95 °C)." Style="{StaticResource Small}"/>
             </StackPanel>
             <TextBox Text="{Binding TriggerText, UpdateSourceTrigger=PropertyChanged}" Width="120" HorizontalAlignment="Right" VerticalAlignment="Center"/>
           </Grid>

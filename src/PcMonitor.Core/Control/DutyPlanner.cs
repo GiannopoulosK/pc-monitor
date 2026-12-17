@@ -30,9 +30,8 @@ public static class DutyPlanner
             }
             else (curve, source) = (entry.Curve, entry.Source);
 
-            bool forced = s.SensorLost
-                || (s.CpuHot && source is FanSource.Cpu or FanSource.MaxCpuGpu)
-                || (s.GpuHot && source is FanSource.Gpu or FanSource.MaxCpuGpu);
+            // Hard rule: CPU or GPU hot, or a sensor lost, forces every fan. The source only picks the curve's temperature.
+            bool forced = s.SensorLost || s.CpuHot || s.GpuHot;
             double duty = forced ? 100 : source switch
             {
                 FanSource.Cpu => curve.Evaluate(cpuSmoothedC),

@@ -150,6 +150,8 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
+          <TextBlock Text="{Binding FanWarnings}" Style="{StaticResource Small}" TextWrapping="Wrap" Margin="24,8,24,4"
+                     Visibility="{Binding HasFanWarnings, Converter={StaticResource B2V}}"/>
         </StackPanel>
       </Border>
     </StackPanel>

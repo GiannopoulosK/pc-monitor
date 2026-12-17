@@ -45,9 +45,9 @@ public sealed class AppServices : IAppServices
         // A marker or heartbeat from an earlier run would hide a crash from the guard.
         foreach (var f in new[] { _clean, _heartbeat }) { try { File.Delete(f); } catch (Exception e) { Log($"Could not delete {f}: {e.Message}"); } }
 
-        _store = new ProfileStore(_folder);
+        _store = new ProfileStore(_folder, Log);
         _settings = _store.LoadSettings();
-        _profile = _store.Load();
+        _profile = _store.Load(_settings.TriggerC);
 
         var lhm = new LhmBackend();
         _diagnostics = lhm.Diagnostics;
@@ -104,7 +104,7 @@ public sealed class AppServices : IAppServices
         try
         {
             var s = _settings;
-            var cfg = new AutoConfigurator(_backend, new FanTest(), new LoadTest(), new ThreadCpuBurner(),
+            var cfg = new AutoConfigurator(_backend, new FanTest(triggerC: s.TriggerC), new LoadTest(), new ThreadCpuBurner(),
                 new OllamaClient(new HttpClient(), s.OllamaUrl, s.Model).GenerateAsync, s);
             // Off the UI thread: Core awaits resume on the caller context, which would block cancel during exit.
             return await Task.Run(() => cfg.RunAsync(progress, cts.Token)).ConfigureAwait(false);
@@ -144,7 +144,7 @@ public sealed class AppServices : IAppServices
 
     // --- exit paths ---
 
-    /// <summary>Normal exit: restore fans, release hardware, tell the guard it is clean, wait for it.</summary>
+    /// <summary>Normal exit: restore fans, release hardware, tell the guard it is clean (it exits once we are gone).</summary>
     public void Shutdown()
     {
         if (_shutDown) return;
@@ -155,7 +155,6 @@ public sealed class AppServices : IAppServices
         try { Loop.Stop(); } catch (Exception e) { Log("Loop.Stop failed: " + e.Message); }
         try { _backend.Dispose(); } catch (Exception e) { Log("Backend dispose failed: " + e.Message); }
         try { File.WriteAllText(_clean, DateTime.UtcNow.ToString("o")); } catch (Exception e) { Log("Clean-exit marker failed: " + e.Message); }
-        try { _guard?.WaitForExit(5000); } catch { }
     }
 
     /// <summary>Crash path: hand fans back if we can, but leave no clean-exit marker so the guard acts.</summary>

@@ -32,19 +32,28 @@ public class DutyPlannerTests
     }
 
     [Fact]
-    public void CpuHot_forces_cpu_and_max_fans_only()
+    public void CpuHot_forces_every_fan_whatever_its_source()
     {
         var d = Run(P(("a", FanSource.Cpu), ("b", FanSource.Gpu), ("c", FanSource.MaxCpuGpu)),
             new[] { Fan("a"), Fan("b"), Fan("c") }, 30, 30, new SafetyState(true, false, false), out _);
-        Assert.Equal(100, d["a"]); Assert.Equal(20, d["b"]); Assert.Equal(100, d["c"]);
+        Assert.Equal(100, d["a"]); Assert.Equal(100, d["b"]); Assert.Equal(100, d["c"]);
     }
 
     [Fact]
-    public void GpuHot_forces_gpu_and_max_fans_only()
+    public void GpuHot_forces_every_fan_whatever_its_source()
     {
         var d = Run(P(("a", FanSource.Cpu), ("b", FanSource.Gpu), ("c", FanSource.MaxCpuGpu)),
             new[] { Fan("a"), Fan("b"), Fan("c") }, 30, 30, new SafetyState(false, true, false), out _);
-        Assert.Equal(20, d["a"]); Assert.Equal(100, d["b"]); Assert.Equal(100, d["c"]);
+        Assert.Equal(100, d["a"]); Assert.Equal(100, d["b"]); Assert.Equal(100, d["c"]);
+    }
+
+    [Fact]
+    public void Cpu_fan_overridden_to_gpu_source_still_goes_100_when_cpu_hits_61()
+    {
+        var safety = new SafetyOverride();
+        var st = safety.Update(61, 30, DateTime.UtcNow);
+        var d = Run(P(("a", FanSource.Gpu)), new[] { Fan("a", "CPU Fan") }, 61, 30, st, out _);
+        Assert.Equal(100, d["a"]);
     }
 
     [Fact]

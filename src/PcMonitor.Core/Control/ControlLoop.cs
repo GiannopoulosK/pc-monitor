@@ -22,6 +22,9 @@ public sealed class ControlLoop : IDisposable
     private volatile bool _stopped;
     private volatile bool _suspended;
 
+    /// <summary>Warnings from the latest tick (e.g. a fan missing from the profile); read inside Ticked or after it.</summary>
+    public volatile IReadOnlyList<string> Warnings = Array.Empty<string>();
+
     public event Action<SensorSnapshot, IReadOnlyDictionary<string, double>>? Ticked;
 
     public ControlLoop(IHardwareBackend hw, Func<Profile?> profile, Func<Settings> settings, string heartbeatPath,
@@ -100,7 +103,8 @@ public sealed class ControlLoop : IDisposable
                 var cpu = Avg(_window.Select(w => w.Cpu), snap.CpuTempC) ?? s.TriggerC;
                 var gpu = Avg(_window.Select(w => w.Gpu), snap.GpuTempC) ?? s.TriggerC;
 
-                var duties = DutyPlanner.Compute(_profile() ?? Empty, _hw.Fans, cpu, gpu, state, out _);
+                var duties = DutyPlanner.Compute(_profile() ?? Empty, _hw.Fans, cpu, gpu, state, out var warnings);
+                Warnings = warnings;
                 foreach (var (id, pct) in duties) _hw.SetDuty(id, pct);
 
                 // A stale heartbeat lets the external guard restore BIOS control, which is safe; don't fail the tick.

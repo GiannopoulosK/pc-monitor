@@ -44,16 +44,18 @@ public sealed class AutoConfigViewModel : Observable
     public bool HasMessage => !string.IsNullOrEmpty(Message);
     public bool HasResult => _result is { Ok: true };
     public bool HasNotes => Notes.Count > 0;
-    public bool CanApply => _result is { Ok: true, Proposed.Fans.Count: > 0 };
+    public bool CanApply => _result is { Ok: true, Proposed.Fans.Count: > 0 } && !DryRun;
     public bool DryRun => _svc.RunningDryRun;
     public string Description =>
         $"Tests each controllable fan, then loads the CPU, then asks {_svc.Settings.Model} for fan curves. " +
         $"Every curve is checked so it reaches 100% by {_svc.Settings.TriggerC:0} \u00b0C. Fans run at 100% while the tests run.";
     public string EmptyText => "Nothing to apply: no controllable fan received a curve. The current profile is unchanged.";
-    public bool ShowEmptyText => HasResult && !CanApply;
+    public bool ShowEmptyText => HasResult && _result is { Proposed.Fans.Count: 0 };
+    public string DryRunText => "Dry run measured nothing; turn dry run off and run again to apply.";
+    public bool ShowDryRunText => HasResult && DryRun;
     public double TriggerC => _svc.Settings.TriggerC;
 
-    private void Changed() { Start.Changed(); Cancel.Changed(); Apply.Changed(); Discard.Changed(); Raise(nameof(HasResult)); Raise(nameof(CanApply)); Raise(nameof(ShowEmptyText)); }
+    private void Changed() { Start.Changed(); Cancel.Changed(); Apply.Changed(); Discard.Changed(); Raise(nameof(HasResult)); Raise(nameof(CanApply)); Raise(nameof(ShowEmptyText)); Raise(nameof(ShowDryRunText)); }
 
     private void Clear(string? message)
     {

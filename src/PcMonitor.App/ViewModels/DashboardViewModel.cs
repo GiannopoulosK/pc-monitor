@@ -46,6 +46,9 @@ public sealed class DashboardViewModel : Observable
     public string Diagnostics { get; }
     public bool HasDiagnostics => Diagnostics.Length > 0;
     public bool DryRun => _svc.RunningDryRun;
+    private string _fanWarnings = "";
+    public string FanWarnings { get => _fanWarnings; private set { if (Set(ref _fanWarnings, value)) Raise(nameof(HasFanWarnings)); } }
+    public bool HasFanWarnings => FanWarnings.Length > 0;
     public double TriggerC => _svc.Settings.TriggerC;
     public string CpuTemp { get => _cpuTemp; private set => Set(ref _cpuTemp, value); }
     public string GpuTemp { get => _gpuTemp; private set => Set(ref _gpuTemp, value); }
@@ -58,8 +61,9 @@ public sealed class DashboardViewModel : Observable
     public int ChartVersion { get => _chartVersion; private set => Set(ref _chartVersion, value); }
 
     /// <summary>Call on the UI thread.</summary>
-    public void OnTick(SensorSnapshot s, IReadOnlyDictionary<string, double> duties)
+    public void OnTick(SensorSnapshot s, IReadOnlyDictionary<string, double> duties, IReadOnlyList<string>? warnings = null)
     {
+        FanWarnings = warnings is { Count: > 0 } ? string.Join(" ", warnings) : "";
         CpuTemp = Fmt.Temp(s.CpuTempC); GpuTemp = Fmt.Temp(s.GpuTempC);
         CpuLoad = Fmt.Pct(s.CpuLoadPct); CpuClock = Fmt.Clock(s.CpuClockMhz);
         var st = _svc.Settings;

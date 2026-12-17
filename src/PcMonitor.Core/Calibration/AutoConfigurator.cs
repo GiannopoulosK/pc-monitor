@@ -37,11 +37,15 @@ public sealed class AutoConfigurator
         var fans = _hw.Fans.Where(f => f.Controllable).ToList();
         var tests = new List<FanTestResult>();
         var notes = new List<string>();
-        foreach (var f in fans)
+        try
         {
-            ct.ThrowIfCancellationRequested();
-            tests.Add(await _fanTest.RunAsync(_hw, f, progress, ct));
+            foreach (var f in fans)
+            {
+                ct.ThrowIfCancellationRequested();
+                tests.Add(await _fanTest.RunAsync(_hw, f, progress, ct));
+            }
         }
+        catch (FanTestAbortedException e) { return Fail(tests, notes, e.Message); }
 
         var load = await _loadTest.RunAsync(_hw, _burner, _loadDuration, progress, ct);
         if (load.Aborted) notes.Add("Load test aborted early: " + load.AbortReason);

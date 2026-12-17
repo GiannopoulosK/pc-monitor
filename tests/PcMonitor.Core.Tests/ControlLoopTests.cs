@@ -40,6 +40,17 @@ public class ControlLoopTests : IDisposable
     }
 
     [Fact]
+    public void Fan_missing_from_profile_is_exposed_as_warning()
+    {
+        var hw = new FakeBackend(new[] { F }) { Snapshot = Snap(30) };
+        using var loop = Make(hw, new Profile(DateTime.UtcNow, "m", Array.Empty<FanProfileEntry>()));
+        IReadOnlyList<string>? seen = null;
+        loop.Ticked += (_, _) => seen = loop.Warnings;
+        loop.TickOnce();
+        Assert.Contains(seen!, w => w.Contains("Case Fan"));
+    }
+
+    [Fact]
     public void Suspended_tick_only_writes_heartbeat_until_resumed()
     {
         var hw = new FakeBackend(new[] { F }) { Snapshot = Snap(30) };

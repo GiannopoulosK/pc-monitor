@@ -45,6 +45,19 @@ public class AutoConfiguratorTests
     }
 
     [Fact]
+    public async Task Hot_cpu_during_fan_test_fails_with_readable_message_and_fans_100()
+    {
+        var hw = Hw(Cpu, Case);
+        hw.Snapshot = Snap() with { CpuTempC = 61 };
+        var r = await Make(hw, (_, _, _) => Task.FromResult("{}")).RunAsync(null, default);
+        Assert.False(r.Ok);
+        Assert.Null(r.Proposed);
+        Assert.Equal("Stopped: CPU reached 60 \u00b0C during the fan test. Let the PC cool and try again.", r.Error);
+        Assert.Equal(100, hw.CurrentDuty["cpu"]);
+        Assert.Equal(100, hw.CurrentDuty["case"]);
+    }
+
+    [Fact]
     public async Task Rejected_reply_gives_error()
     {
         var hw = Hw(Cpu);

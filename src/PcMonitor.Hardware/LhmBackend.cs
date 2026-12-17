@@ -54,16 +54,16 @@ public sealed class LhmBackend : IHardwareBackend
         catch (Exception ex) { _diagnostics.Add($"Sensor check failed: {ex.GetType().Name}: {ex.Message}"); }
     }
 
-    /// <summary>
-    /// RPM pairing assumption (spike must verify): a Control sensor ".../control/N" pairs with the
-    /// Fan sensor ".../fan/N" on the same hardware. Returns null if not a control identifier.
-    /// </summary>
     /// <summary>Non-finite is rejected (NaN could be written as 0 and stop a fan); finite values clamp to 0..100.</summary>
     internal static double ClampDuty(double pct)
         => double.IsFinite(pct) ? Math.Clamp(pct, 0, 100) : throw new ArgumentOutOfRangeException(nameof(pct), pct, "Duty must be finite");
 
     private void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(_disposed, this);
 
+    /// <summary>
+    /// RPM pairing assumption (spike must verify): a Control sensor ".../control/N" pairs with the
+    /// Fan sensor ".../fan/N" on the same hardware. Returns null if not a control identifier.
+    /// </summary>
     internal static string? RpmIdFor(string controlId)
         => controlId.Contains("/control/") ? controlId.Replace("/control/", "/fan/") : null;
 

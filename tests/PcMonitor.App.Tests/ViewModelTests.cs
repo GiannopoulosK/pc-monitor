@@ -31,7 +31,7 @@ public class ViewModelTests
     [Fact]
     public async Task Apply_saves_profile_and_discard_changes_nothing()
     {
-        var svc = new FakeServices { Result = FakeServices.SampleResult() };
+        var svc = new FakeServices { Result = FakeServices.SampleResult(), RunningDryRun = false };
         var vm = new AutoConfigViewModel(svc);
         await vm.RunAsync();
         Assert.Equal(2, vm.Fans.Count);
@@ -64,9 +64,22 @@ public class ViewModelTests
     }
 
     [Fact]
+    public async Task Dry_run_result_cannot_be_applied_and_says_why()
+    {
+        var svc = new FakeServices { Result = FakeServices.SampleResult(), RunningDryRun = true };
+        var vm = new AutoConfigViewModel(svc);
+        await vm.RunAsync();
+        Assert.False(vm.CanApply);
+        Assert.True(vm.ShowDryRunText);
+        Assert.False(vm.ShowEmptyText);
+        vm.Apply.Execute(null);
+        Assert.Null(svc.Applied);
+    }
+
+    [Fact]
     public async Task Apply_save_failure_shows_error_and_keeps_result()
     {
-        var svc = new FakeServices { Result = FakeServices.SampleResult(), ApplyThrows = new IOException("disk full") };
+        var svc = new FakeServices { Result = FakeServices.SampleResult(), ApplyThrows = new IOException("disk full"), RunningDryRun = false };
         var vm = new AutoConfigViewModel(svc);
         await vm.RunAsync();
         vm.Apply.Execute(null);

@@ -62,4 +62,28 @@ public class ProfileStoreTests : IDisposable
         var s = Store.LoadSettings();
         Assert.Equal(expTrig, s.TriggerC); Assert.Equal(expRel, s.ReleaseC);
     }
+
+    [Fact]
+    public void Loaded_profile_is_revalidated_against_stall_and_trigger()
+    {
+        Directory.CreateDirectory(_dir);
+        File.WriteAllText(Path.Combine(_dir, "profile.json"), """
+            {"CreatedAt":"2026-12-17T00:00:00Z","Model":"m","Fans":[{"FanId":"f","Source":"Cpu","StallDutyPct":25,"Reason":"",
+             "Curve":{"Points":[{"TempC":30,"DutyPct":0},{"TempC":50,"DutyPct":50}]}}]}
+            """);
+        var pts = Store.Load(60)!.Fans[0].Curve.Points;
+        Assert.Equal(25, pts[0].DutyPct);
+        Assert.Contains(pts, p => p.TempC <= 60 && p.DutyPct == 100);
+    }
+
+    [Fact]
+    public void Null_points_give_null_profile_and_log()
+    {
+        Directory.CreateDirectory(_dir);
+        File.WriteAllText(Path.Combine(_dir, "profile.json"),
+            """{"CreatedAt":"2026-12-17T00:00:00Z","Model":"m","Fans":[{"FanId":"f","Source":"Cpu","StallDutyPct":25,"Reason":"","Curve":{"Points":null}}]}""");
+        var logged = new List<string>();
+        Assert.Null(new ProfileStore(_dir, logged.Add).Load(60));
+        Assert.Single(logged);
+    }
 }
