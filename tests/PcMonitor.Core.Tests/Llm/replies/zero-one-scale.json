@@ -1,0 +1,1 @@
+{"curves":[{"fanId":"cpu_fan","points":[{"tempC":30,"dutyPct":0.3},{"tempC":60,"dutyPct":1.0}],"reason":"x"}]}

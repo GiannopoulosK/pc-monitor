@@ -22,4 +22,8 @@
     <ProjectReference Include="..\..\src\PcMonitor.Core\PcMonitor.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Update="Llm\replies\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

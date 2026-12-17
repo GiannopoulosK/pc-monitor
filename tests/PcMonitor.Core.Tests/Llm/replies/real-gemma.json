@@ -1,0 +1,44 @@
+{
+  "curves": [
+    {
+      "fanId": "cpu_fan",
+      "points": [
+        { "tempC": 34, "dutyPct": 25 },
+        { "tempC": 45, "dutyPct": 40 },
+        { "tempC": 55, "dutyPct": 80 },
+        { "tempC": 60, "dutyPct": 100 }
+      ],
+      "reason": "Balanced curve reaching max speed by 60°C to manage high CPU load while remaining quiet at idle."
+    },
+    {
+      "fanId": "aio_pump",
+      "points": [
+        { "tempC": 34, "dutyPct": 40 },
+        { "tempC": 45, "dutyPct": 60 },
+        { "tempC": 55, "dutyPct": 85 },
+        { "tempC": 60, "dutyPct": 100 }
+      ],
+      "reason": "High-flow pump curve ensuring maximum cooling capacity before the CPU hits high load temperatures."
+    },
+    {
+      "fanId": "case_fan",
+      "points": [
+        { "tempC": 38, "dutyPct": 20 },
+        { "tempC": 45, "dutyPct": 35 },
+        { "tempC": 55, "dutyPct": 80 },
+        { "tempC": 60, "dutyPct": 100 }
+      ],
+      "reason": "Aggressive ramp-up to maximize chassis airflow and mitigate heat soak from both CPU and GPU."
+    },
+    {
+      "fanId": "gpu0",
+      "points": [
+        { "tempC": 38, "dutyPct": 30 },
+        { "tempC": 45, "dutyPct": 45 },
+        { "tempC": 55, "dutyPct": 85 },
+        { "tempC": 60, "dutyPct": 100 }
+      ],
+      "reason": "Rapid acceleration to ensure the GPU reaches full cooling capacity before hitting its load plateau."
+    }
+  ]
+}
