@@ -48,4 +48,13 @@ public class CurveValidatorTests
         Assert.Empty(r.Fixes);
         Assert.Equal(2, r.Curve.Points.Count);
     }
+
+    [Fact]
+    public void Point_exactly_at_full_temp_is_set_to_100_without_duplicate()
+    {
+        var r = CurveValidator.Fix(C((30, 25), (60, 80)), L);
+        Assert.Equal(100, r.Curve.Evaluate(60));
+        Assert.Equal(2, r.Curve.Points.Count);
+        Assert.Single(r.Fixes);
+    }
 }

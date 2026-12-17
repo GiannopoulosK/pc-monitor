@@ -16,7 +16,7 @@ public static class CurveValidator
         {
             double d = p.DutyPct;
             if (d > 100) { d = 100; fixes.Add($"{p.TempC}C: duty above 100 clamped to 100"); }
-            if (p.TempC > l.FullAtC && d < 100) { d = 100; fixes.Add($"{p.TempC}C: above {l.FullAtC}C set to 100"); }
+            if (p.TempC >= l.FullAtC && d < 100) { d = 100; fixes.Add($"{p.TempC}C: at or above {l.FullAtC}C set to 100"); }
             if (d < l.StallDutyPct) { d = l.StallDutyPct; fixes.Add($"{p.TempC}C: raised to stall duty {l.StallDutyPct}"); }
             else if (d < max) { d = max; fixes.Add($"{p.TempC}C: raised to {max} to keep curve rising"); }
             max = Math.Max(max, d);
