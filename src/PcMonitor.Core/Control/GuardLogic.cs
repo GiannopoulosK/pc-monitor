@@ -18,7 +18,8 @@ public static class GuardLogic
     // start (left over from a previous run) is clamped to the start time.
     public static (DateTime Baseline, DateTime? LastGood) EffectiveHeartbeat(DateTime? read, DateTime? lastGood, DateTime started)
     {
-        var good = read ?? lastGood;
+        // Never regress: a truncated read of the tick string parses to a much smaller number.
+        var good = read is { } r && (lastGood is null || r >= lastGood) ? r : lastGood;
         var baseline = good is { } g && g > started ? g : started;
         return (baseline, good);
     }

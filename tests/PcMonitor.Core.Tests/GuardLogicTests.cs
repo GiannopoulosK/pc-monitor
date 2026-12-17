@@ -52,4 +52,11 @@ public class GuardLogicTests
         var (b, g) = GuardLogic.EffectiveHeartbeat(fresh, Now.AddSeconds(3), Now);
         Assert.Equal(fresh, b); Assert.Equal(fresh, g);
     }
+
+    [Fact] public void Effective_SmallerRead_NeverRegresses()
+    {
+        var good = Now.AddSeconds(30);
+        var (b, g) = GuardLogic.EffectiveHeartbeat(Now.AddSeconds(-500), good, Now);
+        Assert.Equal(good, b); Assert.Equal(good, g);
+    }
 }

@@ -69,12 +69,16 @@ while (true)
             try { hw = new LhmBackend(); }
             catch (Exception e) { Log($"Backend open failed (attempt {attempt}/3): {e.Message}"); if (attempt < 3) Thread.Sleep(2000); }
         }
-        if (hw is not null)
-            foreach (var f in hw.Fans.Where(f => f.Controllable))
-            {
-                try { hw.SetDuty(f.Id, 100); set++; Log($"{f.Id} -> 100%"); }
-                catch (Exception e) { Log($"{f.Id} SetDuty failed: {e.Message}"); }
-            }
+        try
+        {
+            if (hw is not null)
+                foreach (var f in hw.Fans.Where(f => f.Controllable))
+                {
+                    try { hw.SetDuty(f.Id, 100); set++; Log($"{f.Id} -> 100%"); }
+                    catch (Exception e) { Log($"{f.Id} SetDuty failed: {e.Message}"); }
+                }
+        }
+        catch (Exception e) { Log("Fan enumeration failed: " + e.Message); }
         if (set == 0) { Log("FAILED: no fan could be set to 100%."); Environment.Exit(1); }
         Environment.Exit(0); // no dispose
     }
