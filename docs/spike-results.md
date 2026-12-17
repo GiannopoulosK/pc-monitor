@@ -35,3 +35,9 @@ No header name contains "CPU" or "PUMP" → every fan follows "hotter of CPU and
 
 ## Not done
 Ctrl+C / window-close restore (needs a visible console), live app tests (owner checklist steps 7–15).
+
+## First app run (dry run)
+- Crash at start: H.NotifyIcon rejected the code-drawn tray bitmap → fixed in 6089ea5 (real Icon).
+- The crash made the guard force all fans to 100 % even in dry run → fixed in 6089ea5 (no guard in dry run).
+- **R9 confirmed:** after a guard trip, `backend-restore` from a new process can NOT return Nuvoton headers to BIOS auto (LHM restores the 100 % it found). Only a reboot (or AI Suite) brings back BIOS curves. GPU fans did return to driver auto.
+- Second run: app stays up, guard not started, only `[dry-run]` lines. Minor: dry run logs 8 lines per second (app.log grows ~2 MB/h; rotates at 5 MB).
