@@ -68,7 +68,7 @@ Task 1 → Opus (orchestrator) with owner present. Tasks 2, 3 → Haiku. Tasks 4
 **Files:**
 - Create: `PcMonitor.sln`, `tools/HwProbe/HwProbe.csproj`, `tools/HwProbe/Program.cs`, `.gitignore` (dotnet template), `docs/spike-results.md`
 
-**Interfaces:** Produces: facts written to `docs/spike-results.md` that Tasks 6 and 12 read — fan-chip name, list of control ids + sensor ids, which headers accept writes, whether NVAPI can set/release RTX 3060 fan speed, whether `RestoreDefault` (LHM `Control.SetDefault()`) actually returns fans to BIOS curve.
+**Interfaces:** Produces: facts written to `docs/spike-results.md` that Tasks 6 and 11 read — fan-chip name, list of control ids + sensor ids, which headers accept writes, whether NVAPI can set/release RTX 3060 fan speed, whether `RestoreDefault` (LHM `Control.SetDefault()`) actually returns fans to BIOS curve.
 
 - [ ] **Step 1:** Install SDK: `winget install Microsoft.DotNet.SDK.8 --silent`; verify `dotnet --list-sdks` shows `8.0.x`.
 - [ ] **Step 2:** `dotnet new sln`, `dotnet new console -o tools/HwProbe`, add LibreHardwareMonitorLib + NvAPIWrapper.Net, admin manifest.
