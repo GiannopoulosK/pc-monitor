@@ -41,3 +41,13 @@ Ctrl+C / window-close restore (needs a visible console), live app tests (owner c
 - The crash made the guard force all fans to 100 % even in dry run → fixed in 6089ea5 (no guard in dry run).
 - **R9 confirmed:** after a guard trip, `backend-restore` from a new process can NOT return Nuvoton headers to BIOS auto (LHM restores the 100 % it found). Only a reboot (or AI Suite) brings back BIOS curves. GPU fans did return to driver auto.
 - Second run: app stays up, guard not started, only `[dry-run]` lines. Minor: dry run logs 8 lines per second (app.log grows ~2 MB/h; rotates at 5 MB).
+
+## Live run (dry run off, default curves, no Auto-configure yet)
+- Start: guard launched; all 8 fans driven by the app (55 % at CPU/GPU 41 °C). The stuck 100 % from the dry-run crash cleared. ✔
+- **Kill test (step 9):** killed PcMonitor at 18:55:09 → guard "forcing fans to 100 %" at 18:55:13, all 8 fans set by 18:55:14 (~5 s). ✔
+- Restart after kill: new guard, control resumed (52 % at 45 °C). ✔
+- CPU load (12 busy threads, 45 s): fans ramped to 96 % on the curve; CPU Package peaked ~54 °C, so the 60 °C trigger itself did not fire. 30 s after load: back to 58 %. ✔
+- One "Heartbeat write failed: file in use" (guard reading at the same moment). Logged, harmless once; watch for repeats.
+
+## Still open (need the owner at the screen)
+Auto-configure + Apply (step 7), 60 °C trigger with a heavier load, hang test, guard-only kill, tray Exit, logoff/sleep, autostart.
