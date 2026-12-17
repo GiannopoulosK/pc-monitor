@@ -21,7 +21,17 @@ No header name contains "CPU" or "PUMP" → every fan follows "hotter of CPU and
 ## Findings that need the owner
 1. **ASUS AI Suite 3 and AsusFanControlService are running.** They drive the same Nuvoton headers, so PcMonitor going live would fight them. Must be closed/disabled before live tests.
 2. **CPU Package already ~57 °C at light load.** The 60 °C rule will trip often (all fans 100 %).
-3. **GPU fans at 100 % / 2080 RPM at 30 °C idle** — something else is forcing them (not PcMonitor; not running).
+3. GPU fans at 100 % at idle — **solved**: AI Suite was forcing them. After closing it the 3060 idles at 0 RPM (driver fan-stop).
 
-## Not done yet
-RPM pairing (backend-set per header), restore behaviour, GPU min clamp — wait for finding 1.
+## RPM pairing + restore (AI Suite closed, each control set to 30 % for ~7 s)
+- control/0 ↔ fan/0: 541 → 469 RPM. ✔
+- control/1 ↔ fan/1: 325 → 1147 RPM (BIOS had it at ~0 %). ✔
+- control/2, control/3: no RPM either way → empty headers. ✔
+- control/4 ↔ fan/4: 430 → 391 RPM (duty only moved 33→30 %, small but consistent). ✔
+- control/5 ↔ fan/5: 1322 → 558 RPM. ✔ (the AIO_PUMP header with the front fan)
+- Nuvoton restore: after each run duties went back to their BIOS values. ✔
+- **GPU:** asking 30 % read back as **77 %** (driver clamp/mapping), and the spinning fan showed on the *other* index (set control/1 → fan/2 spun; set control/2 → fan/1 spun). Could be spin-up lag; both GPU fans move together so impact is low.
+- **GPU restore:** right after restore fans sat at 77 % / ~1300 RPM; a minute later 50 % / ~1210 RPM at 40 °C — looks like driver auto ramping down, not a stuck duty. Recheck once idle.
+
+## Not done
+Ctrl+C / window-close restore (needs a visible console), live app tests (owner checklist steps 7–15).
