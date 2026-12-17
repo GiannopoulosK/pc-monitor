@@ -1,0 +1,100 @@
+<UserControl x:Class="PcMonitor.App.Views.AutoConfigView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="clr-namespace:PcMonitor.App">
+  <UserControl.Resources>
+    <ResourceDictionary><ResourceDictionary.MergedDictionaries><ResourceDictionary Source="/PcMonitor;component/Theme.xaml"/></ResourceDictionary.MergedDictionaries>
+    <BooleanToVisibilityConverter x:Key="B2V"/>
+    <Style x:Key="Banner" TargetType="Border">
+      <Setter Property="Background" Value="{StaticResource Raised}"/>
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusCard}"/>
+      <Setter Property="Padding" Value="16,12"/><Setter Property="Margin" Value="0,12,0,0"/>
+    </Style>
+  </ResourceDictionary>
+  </UserControl.Resources>
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="32,32,32,24">
+      <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <StackPanel Margin="0,0,24,0">
+          <TextBlock Text="Auto-configure" Style="{StaticResource H1}"/>
+          <TextBlock Margin="0,4,0,0" Style="{StaticResource MutedWrap}" Text="{Binding Description}"/>
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+          <Button Content="Cancel" Command="{Binding Cancel}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"/>
+          <Button Content="Start auto-configure" Command="{Binding Start}" Style="{StaticResource PrimaryButton}"/>
+        </StackPanel>
+      </Grid>
+
+      <Border Style="{StaticResource Banner}" Visibility="{Binding DryRun, Converter={StaticResource B2V}}">
+        <TextBlock Style="{StaticResource Wrap}" Text="Dry run is on, so the fan tests write nothing and measured speeds will not change. Turn dry run off in Settings and restart before relying on a result."/>
+      </Border>
+      <Border Style="{StaticResource Banner}" Visibility="{Binding HasError, Converter={StaticResource B2V}}">
+        <TextBlock Style="{StaticResource Wrap}" Foreground="{StaticResource ErrorInk}" Text="{Binding Error, StringFormat='Could not finish: {0} The current profile is unchanged.'}"/>
+      </Border>
+      <Border Style="{StaticResource Banner}" Visibility="{Binding HasMessage, Converter={StaticResource B2V}}">
+        <TextBlock Style="{StaticResource Wrap}" Text="{Binding Message}"/>
+      </Border>
+
+      <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="24,20">
+        <StackPanel>
+          <TextBlock Text="Progress" Style="{StaticResource H2}"/>
+          <ScrollViewer x:Name="LogScroll" MaxHeight="150" Margin="0,8,0,0" VerticalScrollBarVisibility="Auto">
+            <ItemsControl ItemsSource="{Binding Log}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate><TextBlock Text="{Binding}" Height="24" Padding="0,3,0,0" TextTrimming="CharacterEllipsis"/></DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </StackPanel>
+      </Border>
+
+      <StackPanel Visibility="{Binding HasResult, Converter={StaticResource B2V}}" Margin="0,24,0,0">
+        <Grid>
+          <TextBlock Text="Proposed profile" Style="{StaticResource H2}" VerticalAlignment="Center"/>
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="Discard" Command="{Binding Discard}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"/>
+            <Button Content="Apply" Command="{Binding Apply}" Style="{StaticResource PrimaryButton}"/>
+          </StackPanel>
+        </Grid>
+        <TextBlock Text="{Binding EmptyText}" Style="{StaticResource MutedWrap}" Margin="0,8,0,0"
+                   Visibility="{Binding ShowEmptyText, Converter={StaticResource B2V}}"/>
+        <ItemsControl ItemsSource="{Binding Fans}" Margin="0,12,-12,0">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Border Style="{StaticResource Card}" Margin="0,0,12,12" Padding="24,20">
+                <StackPanel>
+                  <TextBlock Text="{Binding Name}" Style="{StaticResource H2}"/>
+                  <TextBlock Margin="0,2,0,0" Style="{StaticResource Small}">
+                    <Run Text="Source:"/> <Run Text="{Binding Source, Mode=OneWay}"/> <Run Text="·"/> <Run Text="{Binding Stall, Mode=OneWay}"/>
+                  </TextBlock>
+                  <app:CurvePlot Curve="{Binding Curve}" TriggerC="{Binding DataContext.TriggerC, RelativeSource={RelativeSource AncestorType=UserControl}}" Height="130" Margin="0,8,0,0"/>
+                  <TextBlock Text="{Binding Reason}" Style="{StaticResource Wrap}" Margin="0,8,0,0"
+                             Visibility="{Binding HasReason, Converter={StaticResource B2V}}"/>
+                  <ItemsControl ItemsSource="{Binding Fixes}" Margin="0,8,0,0" Visibility="{Binding HasFixes, Converter={StaticResource B2V}}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate><TextBlock Text="{Binding StringFormat='Validator: {0}'}" Style="{StaticResource MutedWrap}" FontSize="12" Margin="0,0,0,2"/></DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Border Style="{StaticResource Card}" Padding="24,20" Visibility="{Binding HasNotes, Converter={StaticResource B2V}}">
+          <StackPanel>
+            <TextBlock Text="Notes" Style="{StaticResource H2}"/>
+            <ItemsControl ItemsSource="{Binding Notes}" Margin="0,8,0,0">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate><TextBlock Text="{Binding}" Style="{StaticResource Wrap}" Margin="0,0,0,6"/></DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

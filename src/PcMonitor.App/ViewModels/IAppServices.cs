@@ -1,0 +1,23 @@
+using PcMonitor.Core.Calibration;
+using PcMonitor.Core.Hardware;
+using PcMonitor.Core.Profiles;
+
+namespace PcMonitor.App.ViewModels;
+
+/// <summary>Everything the view models need from the running app; faked in tests and snapshots.</summary>
+public interface IAppServices
+{
+    Settings Settings { get; }
+    /// <summary>Whether the backend in use is the dry-run wrapper; fixed for the process lifetime.</summary>
+    bool RunningDryRun { get; }
+    /// <summary>The active profile with settings source overrides applied.</summary>
+    Profile? Profile { get; }
+    IReadOnlyList<FanChannel> Fans { get; }
+    IReadOnlyList<string> Diagnostics { get; }
+    void SaveSettings(Settings s);
+    void ApplyProfile(Profile p);
+    Task<AutoConfigResult> RunAutoConfigAsync(IProgress<string> progress, CancellationToken ct);
+    /// <summary>May throw when schtasks cannot be queried.</summary>
+    bool IsAutostartInstalled();
+    void SetAutostart(bool on);
+}

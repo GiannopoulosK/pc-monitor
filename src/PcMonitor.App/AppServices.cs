@@ -1,0 +1,184 @@
+using System.Diagnostics;
+using PcMonitor.App.ViewModels;
+using PcMonitor.Core;
+using PcMonitor.Core.Calibration;
+using PcMonitor.Core.Control;
+using PcMonitor.Core.Hardware;
+using PcMonitor.Core.Llm;
+using PcMonitor.Core.Profiles;
+using PcMonitor.Hardware;
+
+namespace PcMonitor.App;
+
+/// <summary>Owns the backend, control loop and guard process for the life of the app.</summary>
+public sealed class AppServices : IAppServices
+{
+    private static readonly TimeSpan GuardRelaunchGap = TimeSpan.FromSeconds(30);
+
+    private readonly string _folder;
+    private readonly ProfileStore _store;
+    private readonly IHardwareBackend _backend;
+    private readonly string _heartbeat, _clean, _appLog;
+    private readonly object _logLock = new();
+    private readonly Dictionary<string, string> _lastDry = new();
+    private volatile Settings _settings;
+    private volatile Profile? _profile;
+    private Process? _guard;
+    private DateTime _guardStarted = DateTime.MinValue;
+    private Timer? _guardTimer;
+    private CancellationTokenSource? _autoCts;
+    private Task? _autoTask;
+    private volatile bool _exiting;
+    private readonly IReadOnlyList<string> _diagnostics;
+
+    public ControlLoop Loop { get; }
+
+    public AppServices()
+    {
+        _folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PcMonitor");
+        Directory.CreateDirectory(_folder);
+        _heartbeat = Path.Combine(_folder, "heartbeat");
+        _clean = Path.Combine(_folder, "clean-exit");
+        _appLog = Path.Combine(_folder, "app.log");
+        try { if (new FileInfo(_appLog).Length > 5_000_000) File.Move(_appLog, _appLog + ".old", true); } catch { }
+        // A marker or heartbeat from an earlier run would hide a crash from the guard.
+        foreach (var f in new[] { _clean, _heartbeat }) { try { File.Delete(f); } catch (Exception e) { Log($"Could not delete {f}: {e.Message}"); } }
+
+        _store = new ProfileStore(_folder);
+        _settings = _store.LoadSettings();
+        _profile = _store.Load();
+
+        var lhm = new LhmBackend();
+        _diagnostics = lhm.Diagnostics;
+        _backend = _settings.DryRun ? new DryRunBackend(lhm, DryLog) : lhm;
+        RunningDryRun = _settings.DryRun;
+        foreach (var d in _diagnostics) Log("Hardware: " + d);
+
+        LaunchGuard();
+        Loop = new ControlLoop(_backend, () => Profile, () => _settings, _heartbeat, TimeProvider.System, Log);
+        Loop.Start();
+        _guardTimer = new Timer(_ => WatchGuard(), null, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5));
+    }
+
+    public Settings Settings => _settings;
+    public bool RunningDryRun { get; }
+    public IReadOnlyList<FanChannel> Fans => _backend.Fans;
+    public IReadOnlyList<string> Diagnostics => _diagnostics;
+
+    public Profile? Profile
+    {
+        get
+        {
+            var p = _profile;
+            var ov = _settings.SourceOverrides;
+            if (p is null || ov is null || ov.Count == 0) return p;
+            return p with { Fans = p.Fans.Select(e => ov.TryGetValue(e.FanId, out var s) ? e with { Source = s } : e).ToList() };
+        }
+    }
+
+    public void SaveSettings(Settings s) { _store.SaveSettings(s); _settings = s; }
+
+    public void ApplyProfile(Profile p) { _store.Save(p); _profile = p; }
+
+    public bool IsAutostartInstalled() => Autostart.IsInstalled();
+
+    public void SetAutostart(bool on)
+    {
+        if (on) Autostart.Install(Environment.ProcessPath!); else Autostart.Uninstall();
+    }
+
+    public Task<AutoConfigResult> RunAutoConfigAsync(IProgress<string> progress, CancellationToken ct)
+    {
+        var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        _autoCts = cts;
+        var task = RunSuspended(progress, cts);
+        _autoTask = task;
+        return task;
+    }
+
+    private async Task<AutoConfigResult> RunSuspended(IProgress<string> progress, CancellationTokenSource cts)
+    {
+        // Only one writer at a time: the loop keeps its heartbeat going but sets nothing while we test.
+        Loop.Suspend();
+        try
+        {
+            var s = _settings;
+            var cfg = new AutoConfigurator(_backend, new FanTest(), new LoadTest(), new ThreadCpuBurner(),
+                new OllamaClient(new HttpClient(), s.OllamaUrl, s.Model).GenerateAsync, s);
+            return await cfg.RunAsync(progress, cts.Token).ConfigureAwait(false);
+        }
+        finally { Loop.Resume(); cts.Dispose(); }
+    }
+
+    // --- guard process ---
+
+    private void LaunchGuard()
+    {
+        try
+        {
+            var exe = Path.Combine(AppContext.BaseDirectory, "PcMonitor.Guard.exe");
+            _guard = Process.Start(new ProcessStartInfo(exe, $"--pid {Environment.ProcessId} --heartbeat \"{_heartbeat}\"")
+            { UseShellExecute = false, CreateNoWindow = true });
+            Log("Guard launched, pid " + _guard?.Id);
+        }
+        catch (Exception e) { Log("Guard launch failed: " + e.Message); }
+        _guardStarted = DateTime.UtcNow;
+    }
+
+    private void WatchGuard()
+    {
+        try
+        {
+            if (_exiting) return;
+            var g = _guard;
+            if ((g is null || g.HasExited) && DateTime.UtcNow - _guardStarted >= GuardRelaunchGap)
+            {
+                Log("Guard is not running; relaunching.");
+                LaunchGuard();
+            }
+        }
+        catch (Exception e) { Log("Guard watch failed: " + e.Message); }
+    }
+
+    // --- exit paths ---
+
+    /// <summary>Normal exit: restore fans, release hardware, tell the guard it is clean, wait for it.</summary>
+    public void Shutdown()
+    {
+        _exiting = true;
+        _guardTimer?.Dispose();
+        try { _autoCts?.Cancel(); _autoTask?.Wait(5000); } catch { }
+        try { Loop.Stop(); } catch (Exception e) { Log("Loop.Stop failed: " + e.Message); }
+        try { _backend.Dispose(); } catch (Exception e) { Log("Backend dispose failed: " + e.Message); }
+        try { File.WriteAllText(_clean, DateTime.UtcNow.ToString("o")); } catch (Exception e) { Log("Clean-exit marker failed: " + e.Message); }
+        try { _guard?.WaitForExit(5000); } catch { }
+    }
+
+    /// <summary>Crash path: hand fans back if we can, but leave no clean-exit marker so the guard acts.</summary>
+    public void Crash(string what, Exception? e)
+    {
+        _exiting = true;
+        Log($"{what}: {e}");
+        try { Loop.Stop(); } catch { }
+        try { _backend.Dispose(); } catch { }
+    }
+
+    public void Log(string m)
+    {
+        lock (_logLock)
+            try { File.AppendAllText(_appLog, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {m}{Environment.NewLine}"); } catch { }
+    }
+
+    // Dry-run writes every second; log only when a fan's duty changes.
+    private void DryLog(string m)
+    {
+        var i = m.IndexOf(" = ", StringComparison.Ordinal);
+        var key = i < 0 ? m : m[..i];
+        lock (_lastDry)
+        {
+            if (_lastDry.TryGetValue(key, out var last) && last == m) return;
+            _lastDry[key] = m;
+        }
+        Log(m);
+    }
+}

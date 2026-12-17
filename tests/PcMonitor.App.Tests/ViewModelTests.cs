@@ -1,0 +1,107 @@
+using PcMonitor.App.ViewModels;
+using PcMonitor.Core.Calibration;
+
+namespace PcMonitor.App.Tests;
+
+public class ViewModelTests
+{
+    [Fact]
+    public async Task Failed_run_shows_error_and_cannot_apply()
+    {
+        var svc = new FakeServices { Result = new(false, null, [], [], "Ollama not reachable.") };
+        var vm = new AutoConfigViewModel(svc);
+        await vm.RunAsync();
+        Assert.Equal("Ollama not reachable.", vm.Error);
+        Assert.False(vm.CanApply);
+        Assert.False(vm.HasResult);
+        Assert.Null(svc.Applied);
+    }
+
+    [Fact]
+    public async Task Ok_with_no_entries_disables_apply_and_keeps_notes()
+    {
+        var empty = new AutoConfigResult(true, new(DateTime.UtcNow, "m", []), [], ["SYS_FAN3 runs at a fixed speed."], null);
+        var vm = new AutoConfigViewModel(new FakeServices { Result = empty });
+        await vm.RunAsync();
+        Assert.False(vm.CanApply);
+        Assert.True(vm.ShowEmptyText);
+        Assert.Single(vm.Notes);
+    }
+
+    [Fact]
+    public async Task Apply_saves_profile_and_discard_changes_nothing()
+    {
+        var svc = new FakeServices { Result = FakeServices.SampleResult() };
+        var vm = new AutoConfigViewModel(svc);
+        await vm.RunAsync();
+        Assert.Equal(2, vm.Fans.Count);
+        Assert.Single(vm.Fans[0].Fixes);      // validator fix goes under its fan
+        Assert.Single(vm.Notes);              // the rest stays general
+        vm.Discard.Execute(null);
+        Assert.Null(svc.Applied);
+        await vm.RunAsync();
+        vm.Apply.Execute(null);
+        Assert.Same(svc.Result.Proposed, svc.Applied);
+        Assert.False(vm.HasResult);
+    }
+
+    [Fact]
+    public async Task Exception_from_run_is_shown_as_error()
+    {
+        var vm = new AutoConfigViewModel(new FakeServices { RunThrows = new InvalidOperationException("boom") });
+        await vm.RunAsync();
+        Assert.Equal("boom", vm.Error);
+        Assert.False(vm.Running);
+    }
+
+    [Fact]
+    public async Task Cancel_keeps_old_profile()
+    {
+        var vm = new AutoConfigViewModel(new FakeServices { RunThrows = new OperationCanceledException() });
+        await vm.RunAsync();
+        Assert.Contains("unchanged", vm.Message);
+        Assert.Null(vm.Error);
+    }
+
+    [Theory]
+    [InlineData("60", "57", "m", "http://localhost:11434", true)]
+    [InlineData("30", "27", "m", "http://localhost:11434", false)]
+    [InlineData("60", "60", "m", "http://localhost:11434", false)]
+    [InlineData("60", "45", "m", "http://localhost:11434", false)]
+    [InlineData("60", "57", " ", "http://localhost:11434", false)]
+    [InlineData("60", "57", "m", "localhost", false)]
+    [InlineData("abc", "57", "m", "http://x", false)]
+    public void Settings_validation(string t, string r, string model, string url, bool ok) =>
+        Assert.Equal(ok, SettingsViewModel.Validate(t, r, model, url, out _, out _) is null);
+
+    [Fact]
+    public void Settings_save_writes_overrides_and_rejects_bad_values()
+    {
+        var svc = new FakeServices();
+        var vm = new SettingsViewModel(svc);
+        vm.Sources[0].Selected = SettingsViewModel.Choices[2];
+        vm.TriggerText = "65"; vm.ReleaseText = "62";
+        vm.SaveNow();
+        Assert.Equal(65, svc.Saved!.TriggerC);
+        Assert.Equal(PcMonitor.Core.Control.FanSource.Gpu, svc.Saved.SourceOverrides!["cpu"]);
+        vm.TriggerText = "10"; svc.Saved = null;
+        vm.SaveNow();
+        Assert.Null(svc.Saved);
+        Assert.True(vm.StatusIsError);
+    }
+
+    [Fact]
+    public void Autostart_read_failure_shows_unknown_and_write_error_inline()
+    {
+        var svc = new FakeServices { AutostartReadThrows = new InvalidOperationException("schtasks timeout") };
+        var vm = new SettingsViewModel(svc);
+        Assert.Equal("Unknown", vm.AutostartText);
+        Assert.True(vm.HasAutostartError);
+        Assert.False(vm.ToggleAutostart.CanExecute(null));
+
+        svc = new FakeServices { AutostartWriteThrows = new InvalidOperationException("access denied") };
+        vm = new SettingsViewModel(svc);
+        vm.ToggleAutostart.Execute(null);
+        Assert.Contains("access denied", vm.AutostartError);
+    }
+}

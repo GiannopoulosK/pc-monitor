@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AssemblyName>PcMonitor</AssemblyName>
+    <RootNamespace>PcMonitor.App</RootNamespace>
+    <NoWarn>$(NoWarn);NU1701</NoWarn><!-- SkiaSharp.Views.WPF (ScottPlot.WPF dependency) targets .NET Framework; works on .NET 10 -->
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="System.IO" />
+    <Using Include="System.Net.Http" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="PcMonitor.App.Tests" />
+    <ProjectReference Include="..\PcMonitor.Core\PcMonitor.Core.csproj" />
+    <ProjectReference Include="..\PcMonitor.Hardware\PcMonitor.Hardware.csproj" />
+    <!-- Builds the guard first; the target below copies it next to PcMonitor.exe. -->
+    <ProjectReference Include="..\PcMonitor.Guard\PcMonitor.Guard.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="H.NotifyIcon.Wpf" Version="2.4.1" />
+    <PackageReference Include="ScottPlot.WPF" Version="5.1.59" />
+  </ItemGroup>
+  <Target Name="CopyGuard" AfterTargets="Build">
+    <ItemGroup>
+      <GuardFiles Include="..\PcMonitor.Guard\bin\$(Configuration)\$(TargetFramework)\PcMonitor.Guard.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(GuardFiles)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+  </Target>
+</Project>
