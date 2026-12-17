@@ -1,0 +1,6 @@
+using PcMonitor.Core.Control;
+
+namespace PcMonitor.Core.Profiles;
+
+public record Settings(double TriggerC = 60, double ReleaseC = 57, string OllamaUrl = "http://localhost:11434",
+    string Model = "gemma4:12b", bool DryRun = true, IReadOnlyDictionary<string, FanSource>? SourceOverrides = null);

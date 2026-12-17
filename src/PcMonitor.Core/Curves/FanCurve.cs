@@ -1,9 +1,12 @@
+using System.Text.Json.Serialization;
+
 namespace PcMonitor.Core.Curves;
 
 public record CurvePoint(double TempC, double DutyPct);
 
 public sealed class FanCurve
 {
+    [JsonConstructor]
     public FanCurve(IReadOnlyList<CurvePoint> points)
     {
         if (points.Count == 0) throw new ArgumentException("A curve needs at least one point.", nameof(points));
