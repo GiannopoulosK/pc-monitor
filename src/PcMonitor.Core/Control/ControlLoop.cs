@@ -19,6 +19,7 @@ public sealed class ControlLoop : IDisposable
     private SafetyOverride? _safety;
     private (double, double) _safetyCfg;
     private ITimer? _timer;
+    private volatile bool _stopped;
 
     public event Action<SensorSnapshot, IReadOnlyDictionary<string, double>>? Ticked;
 
@@ -28,13 +29,29 @@ public sealed class ControlLoop : IDisposable
 
     public void Start()
     {
-        lock (_lock) _timer ??= _time.CreateTimer(_ => TickOnce(), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+        lock (_lock)
+        {
+            _stopped = false;
+            _timer ??= _time.CreateTimer(_ => TimerTick(), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+        }
+    }
+
+    // Timer.Dispose does not cancel callbacks already queued, so re-check _stopped before and inside the lock.
+    internal void TimerTick()
+    {
+        if (_stopped) return;
+        lock (_lock)
+        {
+            if (_stopped) return;
+            TickOnce();
+        }
     }
 
     public void Stop()
     {
         lock (_lock)
         {
+            _stopped = true;
             _timer?.Dispose();
             _timer = null;
             foreach (var f in _hw.Fans.Where(f => f.Controllable))
@@ -73,8 +90,11 @@ public sealed class ControlLoop : IDisposable
                 var duties = DutyPlanner.Compute(_profile() ?? Empty, _hw.Fans, cpu, gpu, state, out _);
                 foreach (var (id, pct) in duties) _hw.SetDuty(id, pct);
 
-                File.WriteAllText(_heartbeatPath, now.UtcTicks.ToString());
-                Ticked?.Invoke(snap, duties);
+                // A stale heartbeat lets the external guard restore BIOS control, which is safe; don't fail the tick.
+                try { File.WriteAllText(_heartbeatPath, now.UtcTicks.ToString()); }
+                catch (Exception e) { _log?.Invoke("Heartbeat write failed: " + e.Message); }
+                try { Ticked?.Invoke(snap, duties); }
+                catch (Exception e) { _log?.Invoke("Ticked handler failed: " + e.Message); }
             }
             catch (Exception e)
             {

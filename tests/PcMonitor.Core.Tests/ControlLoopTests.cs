@@ -102,4 +102,44 @@ public class ControlLoopTests : IDisposable
         _time.Advance(TimeSpan.FromSeconds(5));
         Assert.Empty(hw.SetDutyCalls);
     }
+
+    [Fact]
+    public void Queued_timer_tick_after_stop_does_nothing()
+    {
+        var hw = new FakeBackend(new[] { F }) { Snapshot = Snap(30) };
+        var loop = Make(hw, Prof());
+        loop.Start();
+        loop.Stop();
+        loop.TimerTick();
+        Assert.Empty(hw.SetDutyCalls);
+        loop.Start();
+        loop.TimerTick();
+        Assert.Single(hw.SetDutyCalls);
+        loop.Dispose();
+    }
+
+    [Fact]
+    public void Heartbeat_failure_does_not_force_100()
+    {
+        var hw = new FakeBackend(new[] { F }) { Snapshot = Snap(30) };
+        var log = new List<string>();
+        using var loop = new ControlLoop(hw, Prof, () => new Settings(),
+            Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString(), "hb"), _time, log.Add);
+        loop.TickOnce();
+        Assert.Equal(new[] { ("f", 30.0) }, hw.SetDutyCalls);
+        Assert.Contains(log, l => l.Contains("Heartbeat"));
+    }
+
+    [Fact]
+    public void Throwing_ticked_handler_does_not_break_loop()
+    {
+        var hw = new FakeBackend(new[] { F }) { Snapshot = Snap(30) };
+        var log = new List<string>();
+        using var loop = Make(hw, Prof(), log);
+        loop.Ticked += (_, _) => throw new InvalidOperationException("ui boom");
+        loop.TickOnce();
+        loop.TickOnce();
+        Assert.Equal(new[] { ("f", 30.0), ("f", 30.0) }, hw.SetDutyCalls);
+        Assert.Contains(log, l => l.Contains("ui boom"));
+    }
 }
