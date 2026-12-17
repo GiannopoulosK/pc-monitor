@@ -55,10 +55,11 @@ public sealed class AppServices : IAppServices
         RunningDryRun = _settings.DryRun;
         foreach (var d in _diagnostics) Log("Hardware: " + d);
 
-        LaunchGuard();
+        // Dry run never writes fans and the BIOS keeps control, so there is nothing for the guard to restore.
+        if (_settings.DryRun) Log("Dry run: guard not started."); else LaunchGuard();
         Loop = new ControlLoop(_backend, () => Profile, () => _settings, _heartbeat, TimeProvider.System, Log);
         Loop.Start();
-        _guardTimer = new Timer(_ => WatchGuard(), null, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5));
+        if (!_settings.DryRun) _guardTimer = new Timer(_ => WatchGuard(), null, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5));
     }
 
     public Settings Settings => _settings;

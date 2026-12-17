@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -20,5 +21,24 @@ static class TrayIcon
         bmp.Render(dv);
         bmp.Freeze();
         return bmp;
+    }
+
+    /// <summary>The same glyph as a System.Drawing.Icon: H.NotifyIcon cannot take a RenderTargetBitmap as IconSource.</summary>
+    public static System.Drawing.Icon MakeIcon()
+    {
+        var png = new MemoryStream();
+        var enc = new PngBitmapEncoder();
+        enc.Frames.Add(BitmapFrame.Create(Make()));
+        enc.Save(png);
+        var ico = new MemoryStream();
+        var w = new BinaryWriter(ico);
+        w.Write((short)0); w.Write((short)1); w.Write((short)1);          // ICONDIR: reserved, type=icon, count
+        w.Write((byte)32); w.Write((byte)32); w.Write((byte)0); w.Write((byte)0); // 32x32, no palette
+        w.Write((short)1); w.Write((short)32);                            // planes, bpp
+        w.Write((int)png.Length); w.Write(22);                            // size, offset (6 + 16)
+        w.Write(png.ToArray());
+        w.Flush();
+        ico.Position = 0;
+        return new System.Drawing.Icon(ico);
     }
 }

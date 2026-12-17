@@ -41,7 +41,7 @@ public partial class App : Application
         _window = new MainWindow(vm) { Icon = TrayIcon.Make() };
         _window.Closing += (_, a) => { if (!_exiting) { a.Cancel = true; _window.Hide(); } };
 
-        _tray = new TaskbarIcon { ToolTipText = "PC Monitor", IconSource = TrayIcon.Make() };
+        _tray = new TaskbarIcon { ToolTipText = "PC Monitor", Icon = TrayIcon.MakeIcon() };
         var menu = new System.Windows.Controls.ContextMenu();
         menu.Items.Add(Item("Open", () => ShowWindow(vm, "Dashboard")));
         menu.Items.Add(Item("Auto-configure", () => ShowWindow(vm, "AutoConfig")));
