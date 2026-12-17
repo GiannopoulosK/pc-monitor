@@ -16,9 +16,29 @@ public sealed class FakeBackend : IHardwareBackend
 
     public List<string> RestoreDefaultCalls { get; } = new();
 
-    public SensorSnapshot Read() => Snapshot;
+    /// <summary>Optional: RPM as a function of (fanId, current duty); overrides Snapshot.FanRpm.</summary>
+    public Func<string, double, double?>? RpmForDuty { get; set; }
 
-    public void SetDuty(string fanId, double pct) => SetDutyCalls.Add((fanId, pct));
+    /// <summary>Optional: full control of each Read(), given the 0-based read index.</summary>
+    public Func<int, SensorSnapshot>? ReadFn { get; set; }
+
+    public Dictionary<string, double> CurrentDuty { get; } = new();
+
+    private int _reads;
+
+    public SensorSnapshot Read()
+    {
+        if (ReadFn is not null) return ReadFn(_reads++);
+        if (RpmForDuty is null) return Snapshot;
+        var rpm = Fans.ToDictionary(f => f.Id, f => RpmForDuty(f.Id, CurrentDuty.GetValueOrDefault(f.Id, 100)));
+        return Snapshot with { FanRpm = rpm };
+    }
+
+    public void SetDuty(string fanId, double pct)
+    {
+        SetDutyCalls.Add((fanId, pct));
+        CurrentDuty[fanId] = pct;
+    }
 
     public void RestoreDefault(string fanId) => RestoreDefaultCalls.Add(fanId);
 
