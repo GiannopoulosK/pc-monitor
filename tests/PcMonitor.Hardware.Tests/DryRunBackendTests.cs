@@ -46,3 +46,18 @@ public class LhmPairingTests
     [Fact]
     public void RpmIdNullWhenNotControl() => Assert.Null(LhmBackend.RpmIdFor("/lpc/x/0/temperature/1"));
 }
+
+public class ClampDutyTests
+{
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void NonFiniteThrows(double v) => Assert.Throws<ArgumentOutOfRangeException>(() => LhmBackend.ClampDuty(v));
+
+    [Theory]
+    [InlineData(-5, 0)]
+    [InlineData(150, 100)]
+    [InlineData(42.5, 42.5)]
+    public void ClampsFinite(double v, double expected) => Assert.Equal(expected, LhmBackend.ClampDuty(v));
+}

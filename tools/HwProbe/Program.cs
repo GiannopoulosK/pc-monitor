@@ -21,7 +21,10 @@ if (args[0] == "list")
     return 0;
 }
 
-using var b = new LhmBackend();
+var b = new LhmBackend();
+// Ctrl+C / window close must hand fans back (Dispose is idempotent).
+Console.CancelKeyPress += (_, e) => { e.Cancel = true; b.Dispose(); Environment.Exit(130); };
+AppDomain.CurrentDomain.ProcessExit += (_, _) => b.Dispose();
 foreach (var d in b.Diagnostics) Console.WriteLine("DIAG: " + d);
 foreach (var f in b.Fans) Console.WriteLine($"FAN {f.Id} \"{f.Name}\" {f.Kind} controllable={f.Controllable}");
 
