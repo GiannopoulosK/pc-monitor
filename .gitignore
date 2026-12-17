@@ -1,0 +1,7 @@
+.superpowers/
+bin/
+obj/
+*.user
+.vs/
+graphify-out/
+.taste-skill/
