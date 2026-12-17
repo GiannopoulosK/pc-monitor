@@ -4,26 +4,38 @@ using System.Text.Json;
 
 namespace PcMonitor.Core.Llm;
 
-public sealed class OllamaClient(HttpClient http, string baseUrl, string model)
+public sealed class OllamaClient
 {
+    readonly HttpClient http;
+    readonly string baseUrl, model;
+    readonly TimeSpan timeout;
+
+    // The client's own linked CTS enforces the timeout, so HttpClient's default 100 s must not cut in first.
+    public OllamaClient(HttpClient http, string baseUrl, string model, TimeSpan? timeout = null)
+    {
+        this.http = http; this.baseUrl = baseUrl; this.model = model;
+        this.timeout = timeout ?? TimeSpan.FromSeconds(120);
+        http.Timeout = Timeout.InfiniteTimeSpan;
+    }
+
     public async Task<string> GenerateAsync(string prompt, JsonElement schema, CancellationToken ct)
     {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        timeout.CancelAfter(TimeSpan.FromSeconds(120));
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        cts.CancelAfter(timeout);
         try
         {
             var body = new { model, prompt, stream = false, format = schema, options = new { temperature = 0.2 } };
-            using var resp = await http.PostAsJsonAsync($"{baseUrl.TrimEnd('/')}/api/generate", body, timeout.Token);
+            using var resp = await http.PostAsJsonAsync($"{baseUrl.TrimEnd('/')}/api/generate", body, cts.Token);
             if (resp.StatusCode == HttpStatusCode.NotFound)
                 throw new OllamaException($"Ollama model {model} not found at {baseUrl} — run `ollama pull {model}`.");
             if (!resp.IsSuccessStatusCode)
                 throw new OllamaException($"Ollama at {baseUrl} (model {model}) returned HTTP {(int)resp.StatusCode}.");
-            using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(timeout.Token));
+            using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(cts.Token));
             return doc.RootElement.GetProperty("response").GetString() ?? "";
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            throw new OllamaException($"Ollama request for model {model} at {baseUrl} timed out after 120 s.");
+            throw new OllamaException($"Ollama request for model {model} at {baseUrl} timed out after {timeout.TotalSeconds:0.##} s.");
         }
         catch (HttpRequestException e)
         {

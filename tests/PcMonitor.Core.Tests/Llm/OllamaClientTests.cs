@@ -49,6 +49,23 @@ public class OllamaClientTests
     }
 
     [Fact]
+    public void DisablesHttpClientOwnTimeout()
+    {
+        var http = new HttpClient();
+        _ = new OllamaClient(http, "http://localhost:11434", "m");
+        Assert.Equal(Timeout.InfiniteTimeSpan, http.Timeout);
+    }
+
+    [Fact]
+    public async Task ConfiguredTimeoutFires()
+    {
+        var h = new Handler(async (_, ct) => { await Task.Delay(Timeout.Infinite, ct); return new HttpResponseMessage(); });
+        var c = new OllamaClient(new HttpClient(h), "http://localhost:11434", "m", TimeSpan.FromMilliseconds(50));
+        var ex = await Assert.ThrowsAsync<OllamaException>(() => c.GenerateAsync("p", ReplyParser.Schema, default));
+        Assert.Contains("timed out after 0.05 s", ex.Message);
+    }
+
+    [Fact]
     public async Task TimeoutMentionsModel()
     {
         var h = new Handler((_, ct) => throw new TaskCanceledException("t"));
