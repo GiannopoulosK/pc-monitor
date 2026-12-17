@@ -16,6 +16,7 @@ public class SnapshotTests
     [Fact]
     public void Render_views() => Sta(() =>
     {
+        if (Environment.GetEnvironmentVariable("PCMON_SNAPSHOT") != "1") return; // needs a desktop; skipped unless PCMON_SNAPSHOT=1
         Directory.CreateDirectory(Out);
         var svc = new FakeServices { Profile = new(DateTime.UtcNow, "gemma4:12b", [FakeServices.Entry("cpu"), FakeServices.Entry("aio")]) };
         var vm = new MainViewModel(svc);

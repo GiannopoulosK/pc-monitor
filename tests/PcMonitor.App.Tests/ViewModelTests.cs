@@ -63,6 +63,17 @@ public class ViewModelTests
         Assert.Null(vm.Error);
     }
 
+    [Fact]
+    public async Task Apply_save_failure_shows_error_and_keeps_result()
+    {
+        var svc = new FakeServices { Result = FakeServices.SampleResult(), ApplyThrows = new IOException("disk full") };
+        var vm = new AutoConfigViewModel(svc);
+        await vm.RunAsync();
+        vm.Apply.Execute(null);
+        Assert.Contains("disk full", vm.Error);
+        Assert.Null(svc.Applied);
+    }
+
     [Theory]
     [InlineData("60", "57", "m", "http://localhost:11434", true)]
     [InlineData("30", "27", "m", "http://localhost:11434", false)]

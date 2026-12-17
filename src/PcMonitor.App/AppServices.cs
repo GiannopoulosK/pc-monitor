@@ -29,6 +29,7 @@ public sealed class AppServices : IAppServices
     private CancellationTokenSource? _autoCts;
     private Task? _autoTask;
     private volatile bool _exiting;
+    private bool _shutDown;
     private readonly IReadOnlyList<string> _diagnostics;
 
     public ControlLoop Loop { get; }
@@ -105,7 +106,8 @@ public sealed class AppServices : IAppServices
             var s = _settings;
             var cfg = new AutoConfigurator(_backend, new FanTest(), new LoadTest(), new ThreadCpuBurner(),
                 new OllamaClient(new HttpClient(), s.OllamaUrl, s.Model).GenerateAsync, s);
-            return await cfg.RunAsync(progress, cts.Token).ConfigureAwait(false);
+            // Off the UI thread: Core awaits resume on the caller context, which would block cancel during exit.
+            return await Task.Run(() => cfg.RunAsync(progress, cts.Token)).ConfigureAwait(false);
         }
         finally { Loop.Resume(); cts.Dispose(); }
     }
@@ -145,6 +147,8 @@ public sealed class AppServices : IAppServices
     /// <summary>Normal exit: restore fans, release hardware, tell the guard it is clean, wait for it.</summary>
     public void Shutdown()
     {
+        if (_shutDown) return;
+        _shutDown = true;
         _exiting = true;
         _guardTimer?.Dispose();
         try { _autoCts?.Cancel(); _autoTask?.Wait(5000); } catch { }

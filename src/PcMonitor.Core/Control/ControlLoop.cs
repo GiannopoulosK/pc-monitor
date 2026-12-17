@@ -64,9 +64,10 @@ public sealed class ControlLoop : IDisposable
     }
 
     /// <summary>While suspended, ticks only write the heartbeat (keeps the guard quiet); nothing is read or set.</summary>
-    public void Suspend() => _suspended = true;
+    // Under the lock so an in-flight tick has finished its writes by the time Suspend returns.
+    public void Suspend() { lock (_lock) _suspended = true; }
 
-    public void Resume() => _suspended = false;
+    public void Resume() { lock (_lock) _suspended = false; }
 
     public void Dispose() => Stop();
 

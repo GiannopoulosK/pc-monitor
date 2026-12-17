@@ -57,6 +57,25 @@ public class ControlLoopTests : IDisposable
     }
 
     [Fact]
+    public void Suspend_waits_for_in_flight_tick()
+    {
+        var entered = new ManualResetEventSlim();
+        var release = new ManualResetEventSlim();
+        var hw = new FakeBackend(new[] { F }) { ReadFn = _ => { entered.Set(); release.Wait(); return Snap(30); } };
+        using var loop = Make(hw, Prof());
+        var tick = Task.Run(loop.TickOnce);
+        Assert.True(entered.Wait(5000));
+        var suspend = Task.Run(loop.Suspend);
+        Assert.False(suspend.Wait(200));   // blocked behind the tick
+        release.Set();
+        Assert.True(suspend.Wait(5000));
+        tick.Wait();
+        Assert.Single(hw.SetDutyCalls);    // the tick's write landed before Suspend returned
+        loop.TickOnce();
+        Assert.Single(hw.SetDutyCalls);    // nothing after
+    }
+
+    [Fact]
     public void Timer_ticks_each_second()
     {
         var hw = new FakeBackend(new[] { F }) { Snapshot = Snap(30) };

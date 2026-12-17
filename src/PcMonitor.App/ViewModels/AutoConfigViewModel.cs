@@ -116,7 +116,8 @@ public sealed class AutoConfigViewModel : Observable
     private void ApplyResult()
     {
         if (_result?.Proposed is not { } p || !CanApply) return;
-        _svc.ApplyProfile(p);
+        try { _svc.ApplyProfile(p); }
+        catch (Exception e) { Error = "Could not save the profile: " + e.Message; Message = null; return; } // old profile stays active
         Clear("Applied. The new profile is active and saved.");
     }
 }

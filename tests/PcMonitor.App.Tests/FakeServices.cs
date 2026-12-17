@@ -27,11 +27,11 @@ public sealed class FakeServices : IAppServices
     public Settings? Saved;
     public Profile? Applied;
     public AutoConfigResult Result = new(false, null, [], [], "not set");
-    public Exception? RunThrows, AutostartReadThrows, AutostartWriteThrows;
+    public Exception? ApplyThrows, RunThrows, AutostartReadThrows, AutostartWriteThrows;
     public bool Autostart;
 
     public void SaveSettings(Settings s) { Saved = s; Settings = s; }
-    public void ApplyProfile(Profile p) { Applied = p; Profile = p; }
+    public void ApplyProfile(Profile p) { if (ApplyThrows is not null) throw ApplyThrows; Applied = p; Profile = p; }
 
     public Task<AutoConfigResult> RunAutoConfigAsync(IProgress<string> progress, CancellationToken ct)
     {

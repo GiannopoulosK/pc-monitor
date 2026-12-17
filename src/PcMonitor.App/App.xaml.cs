@@ -20,6 +20,8 @@ public partial class App : Application
         _single = new Mutex(true, @"Local\PcMonitor.SingleInstance", out var first);
         if (!first) { Shutdown(); return; } // two instances would fight over the fans
 
+        SessionEnding += (_, _) => ExitApp();
+        Exit += (_, _) => ExitApp();
         DispatcherUnhandledException += (_, a) => Die("Unhandled UI exception", a.Exception);
         AppDomain.CurrentDomain.UnhandledException += (_, a) => Die("Unhandled exception", a.ExceptionObject as Exception);
         TaskScheduler.UnobservedTaskException += (_, a) => Die("Unobserved task exception", a.Exception);
@@ -73,7 +75,7 @@ public partial class App : Application
         _exiting = true;
         _tray?.Dispose();
         _svc?.Shutdown();
-        _single?.ReleaseMutex();
+        try { _single?.ReleaseMutex(); } catch { }
         Shutdown();
     }
 
