@@ -1,0 +1,124 @@
+using LibreHardwareMonitor.Hardware;
+using PcMonitor.Core.Hardware;
+
+namespace PcMonitor.Hardware;
+
+public sealed class LhmBackend : IHardwareBackend
+{
+    private readonly Computer _computer;
+    private readonly object _gate = new();
+    private readonly Dictionary<string, ISensor> _controls = new();
+    private readonly List<FanChannel> _fans = new();
+    private readonly List<string> _diagnostics = new();
+
+    public IReadOnlyList<FanChannel> Fans => _fans;
+    public IReadOnlyList<string> Diagnostics => _diagnostics;
+
+    public LhmBackend()
+    {
+        _computer = new Computer { IsCpuEnabled = true, IsGpuEnabled = true, IsMotherboardEnabled = true, IsControllerEnabled = true };
+        try { _computer.Open(); }
+        catch (Exception ex) { _diagnostics.Add($"Computer.Open failed: {ex.GetType().Name}: {ex.Message}"); }
+
+        foreach (var hw in AllHardware())
+        {
+            hw.Update();
+            foreach (var s in hw.Sensors.Where(s => s.SensorType == SensorType.Control))
+            {
+                var id = s.Identifier.ToString();
+                var kind = hw.HardwareType is HardwareType.GpuNvidia or HardwareType.GpuAmd or HardwareType.GpuIntel
+                    ? FanKind.Gpu : FanKind.Motherboard;
+                _controls[id] = s;
+                _fans.Add(new FanChannel(id, s.Name, kind, s.Control != null));
+            }
+        }
+
+        if (_fans.Count == 0)
+            _diagnostics.Add("No fan control sensors found. Is PawnIO installed and the app running as admin?");
+        else if (!_fans.Any(f => f.Kind == FanKind.Motherboard))
+            _diagnostics.Add("No motherboard fan controls found. Is PawnIO installed and the app running as admin?");
+        if (!_fans.Any(f => f.Controllable))
+            _diagnostics.Add("No controllable fans: every fan is read-only.");
+        if (!AllSensors().Any(s => s is { SensorType: SensorType.Temperature, Name: "CPU Package" }))
+            _diagnostics.Add("CPU Package temperature sensor not found (driver/admin missing?).");
+        if (!AllSensors().Any(s => s is { SensorType: SensorType.Temperature, Name: "GPU Core" }))
+            _diagnostics.Add("GPU Core temperature sensor not found.");
+    }
+
+    /// <summary>
+    /// RPM pairing assumption (spike must verify): a Control sensor ".../control/N" pairs with the
+    /// Fan sensor ".../fan/N" on the same hardware. Returns null if not a control identifier.
+    /// </summary>
+    internal static string? RpmIdFor(string controlId)
+        => controlId.Contains("/control/") ? controlId.Replace("/control/", "/fan/") : null;
+
+    private IEnumerable<IHardware> AllHardware()
+    {
+        foreach (var h in _computer.Hardware)
+        {
+            yield return h;
+            foreach (var sub in h.SubHardware) yield return sub;
+        }
+    }
+
+    private IEnumerable<ISensor> AllSensors() => AllHardware().SelectMany(h => h.Sensors);
+
+    public SensorSnapshot Read()
+    {
+        lock (_gate)
+        {
+            foreach (var hw in AllHardware()) hw.Update();
+            var sensors = AllSensors().ToList();
+
+            double? Val(SensorType t, string name) => sensors.FirstOrDefault(s => s.SensorType == t && s.Name == name)?.Value;
+            double? Max(SensorType t, string prefix, HardwareType[] hws) =>
+                sensors.Where(s => s.SensorType == t && s.Name.StartsWith(prefix) && hws.Contains(s.Hardware.HardwareType))
+                       .Select(s => s.Value).Where(v => v.HasValue).Select(v => (double?)v!.Value).DefaultIfEmpty(null).Max();
+
+            var rpm = new Dictionary<string, double?>();
+            var duty = new Dictionary<string, double?>();
+            foreach (var (id, ctl) in _controls)
+            {
+                duty[id] = ctl.Value;
+                var rpmId = RpmIdFor(id);
+                rpm[id] = rpmId is null ? null
+                    : sensors.FirstOrDefault(s => s.SensorType == SensorType.Fan && s.Identifier.ToString() == rpmId)?.Value;
+            }
+
+            var gpus = new[] { HardwareType.GpuNvidia, HardwareType.GpuAmd, HardwareType.GpuIntel };
+            return new SensorSnapshot(DateTime.UtcNow,
+                Val(SensorType.Temperature, "CPU Package"), Val(SensorType.Temperature, "GPU Core"),
+                Val(SensorType.Load, "CPU Total"), Val(SensorType.Load, "GPU Core"),
+                Max(SensorType.Clock, "CPU Core", new[] { HardwareType.Cpu }),
+                Max(SensorType.Clock, "GPU Core", gpus),
+                rpm, duty);
+        }
+    }
+
+    private ISensor Controllable(string fanId)
+    {
+        if (!_controls.TryGetValue(fanId, out var s)) throw new KeyNotFoundException($"Unknown fan id {fanId}");
+        if (s.Control is null) throw new InvalidOperationException($"Fan {fanId} is not controllable");
+        return s;
+    }
+
+    public void SetDuty(string fanId, double pct)
+    {
+        lock (_gate) Controllable(fanId).Control!.SetSoftware((float)Math.Clamp(pct, 0, 100));
+    }
+
+    public void RestoreDefault(string fanId)
+    {
+        lock (_gate) Controllable(fanId).Control!.SetDefault();
+    }
+
+    public void Dispose()
+    {
+        lock (_gate)
+        {
+            foreach (var f in _fans.Where(f => f.Controllable))
+                try { _controls[f.Id].Control!.SetDefault(); } catch { /* keep restoring the rest */ }
+            try { _computer.Close(); } catch { }
+        }
+    }
+}
