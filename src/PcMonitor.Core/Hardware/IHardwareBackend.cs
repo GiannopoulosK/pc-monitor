@@ -1,0 +1,17 @@
+namespace PcMonitor.Core.Hardware;
+
+public enum FanKind { Motherboard, Gpu }
+
+public record FanChannel(string Id, string Name, FanKind Kind, bool Controllable);
+
+public record SensorSnapshot(DateTime At, double? CpuTempC, double? GpuTempC, double? CpuLoadPct,
+    double? GpuLoadPct, double? CpuClockMhz, double? GpuClockMhz,
+    IReadOnlyDictionary<string, double?> FanRpm, IReadOnlyDictionary<string, double?> FanDutyPct);
+
+public interface IHardwareBackend : IDisposable
+{
+    IReadOnlyList<FanChannel> Fans { get; }
+    SensorSnapshot Read();
+    void SetDuty(string fanId, double pct);   // 0..100
+    void RestoreDefault(string fanId);        // back to BIOS/driver control
+}
