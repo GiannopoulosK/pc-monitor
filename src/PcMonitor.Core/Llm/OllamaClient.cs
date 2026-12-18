@@ -40,7 +40,7 @@ public sealed class OllamaClient
         cts.CancelAfter(timeout);
         try
         {
-            var body = new { model, system, prompt, stream = false, format = schema, options = new { temperature = 0.2 } };
+            var body = new { model, system, prompt, stream = false, think = false, format = schema, options = new { temperature = 0.2 } };
             using var resp = await http.PostAsJsonAsync($"{baseUrl.TrimEnd('/')}/api/generate", body, cts.Token);
             if (resp.StatusCode == HttpStatusCode.NotFound)
                 throw new OllamaException($"Ollama model {model} not found at {baseUrl} — run `ollama pull {model}`.");

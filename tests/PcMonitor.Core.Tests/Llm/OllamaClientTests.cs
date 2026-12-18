@@ -28,6 +28,7 @@ public class OllamaClientTests
         using var doc = JsonDocument.Parse(h.Body!);
         Assert.Equal("gemma4:12b", doc.RootElement.GetProperty("model").GetString());
         Assert.False(doc.RootElement.GetProperty("stream").GetBoolean());
+        Assert.False(doc.RootElement.GetProperty("think").GetBoolean()); // thinking models (gemma4) leave "response" empty with a schema
         Assert.Equal("object", doc.RootElement.GetProperty("format").GetProperty("type").GetString());
     }
 
