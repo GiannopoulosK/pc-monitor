@@ -32,14 +32,17 @@ public sealed class AutoConfigurator
         _loadDuration = loadDuration ?? TimeSpan.FromMinutes(2);
     }
 
-    public async Task<AutoConfigResult> RunAsync(IProgress<string>? progress, CancellationToken ct)
+    /// <param name="knownTests">Fan tests measured earlier on this PC; when given, the fan tests are skipped.</param>
+    public async Task<AutoConfigResult> RunAsync(IProgress<string>? progress, CancellationToken ct,
+        IReadOnlyList<FanTestResult>? knownTests = null)
     {
         var fans = _hw.Fans.Where(f => f.Controllable).ToList();
-        var tests = new List<FanTestResult>();
+        if (knownTests is not null) fans = fans.Where(f => knownTests.Any(t => t.FanId == f.Id)).ToList();
+        var tests = knownTests?.ToList() ?? new List<FanTestResult>();
         var notes = new List<string>();
         try
         {
-            foreach (var f in fans)
+            foreach (var f in knownTests is null ? fans : [])
             {
                 ct.ThrowIfCancellationRequested();
                 tests.Add(await _fanTest.RunAsync(_hw, f, progress, ct));

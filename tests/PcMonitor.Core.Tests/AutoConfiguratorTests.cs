@@ -35,6 +35,17 @@ public class AutoConfiguratorTests
     private const string Good = "[{\"tempC\":30,\"dutyPct\":30},{\"tempC\":60,\"dutyPct\":100}]";
 
     [Fact]
+    public async Task Known_fan_tests_skip_testing_even_when_hot()
+    {
+        var hw = Hw(Cpu, Case);
+        hw.Snapshot = Snap() with { CpuTempC = 61 }; // a fan test would abort here
+        var known = new[] { new FanTestResult("cpu", 20, 2000, false, []), new FanTestResult("case", 25, 1500, false, []) };
+        var r = await Make(hw, (_, _, _) => Task.FromResult(Reply(("cpu", Good), ("case", Good)))).RunAsync(null, default, known);
+        Assert.True(r.Ok, r.Error);
+        Assert.Equal(["cpu", "case"], r.Proposed!.Fans.Select(f => f.FanId));
+    }
+
+    [Fact]
     public async Task Ollama_failure_gives_readable_error_and_no_profile()
     {
         var hw = Hw(Cpu);

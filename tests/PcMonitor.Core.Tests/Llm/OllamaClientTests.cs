@@ -19,6 +19,15 @@ public class OllamaClientTests
     static OllamaClient Client(Handler h) => new(new HttpClient(h), "http://localhost:11434", "gemma4:12b");
 
     [Fact]
+    public async Task SharedHttpClientCanBackManyClients()
+    {
+        var http = new HttpClient(new Handler((r, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            { Content = new StringContent("""{"response":"x","models":[]}""") })));
+        await new OllamaClient(http, "http://localhost:11434", "m").GenerateAsync("p", ReplyParser.Schema, default);
+        Assert.Equal("x", await new OllamaClient(http, "http://localhost:11434", "m").GenerateAsync("p", ReplyParser.Schema, default));
+    }
+
+    [Fact]
     public async Task PostsRequestAndReadsResponseField()
     {
         var h = new Handler((r, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)

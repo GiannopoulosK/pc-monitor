@@ -81,7 +81,12 @@ switch (args[0])
         Console.ReadLine();
         return 0; // Dispose restores all fans
     case "autoconfig":
+    case "autoconfig-from" when args.Length == 2:
     {
+        // autoconfig-from <log>: reuse the TEST lines an earlier autoconfig printed, skip the fan tests.
+        var known = args[0] == "autoconfig-from"
+            ? File.ReadAllLines(args[1]).Where(l => l.StartsWith("TEST ")).Select(l => System.Text.Json.JsonSerializer.Deserialize<PcMonitor.Core.Calibration.FanTestResult>(l[5..])!).ToList()
+            : null;
         // Same path as the app's Auto-configure + Apply. Close the app first: one fan writer at a time.
         var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PcMonitor");
         var store = new PcMonitor.Core.Profiles.ProfileStore(dir, Console.WriteLine);
@@ -89,7 +94,7 @@ switch (args[0])
         var cfg = new PcMonitor.Core.Calibration.AutoConfigurator(b, new PcMonitor.Core.Calibration.FanTest(triggerC: s.TriggerC),
             new PcMonitor.Core.Calibration.LoadTest(), new PcMonitor.Core.Calibration.ThreadCpuBurner(),
             new PcMonitor.Core.Llm.OllamaClient(new HttpClient(), s.OllamaUrl, s.Model).GenerateAsync, s);
-        var r = cfg.RunAsync(new Progress<string>(m => Console.WriteLine($"{DateTime.Now:HH:mm:ss} {m}")), CancellationToken.None).GetAwaiter().GetResult();
+        var r = cfg.RunAsync(new Progress<string>(m => Console.WriteLine($"{DateTime.Now:HH:mm:ss} {m}")), CancellationToken.None, known).GetAwaiter().GetResult();
         foreach (var t in r.FanTests) Console.WriteLine("TEST " + System.Text.Json.JsonSerializer.Serialize(t));
         foreach (var n in r.Notes) Console.WriteLine("NOTE " + n);
         if (!r.Ok || r.Proposed is null) { Console.WriteLine("FAILED: " + r.Error); return 2; }

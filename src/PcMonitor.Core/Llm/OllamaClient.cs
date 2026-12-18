@@ -15,7 +15,8 @@ public sealed class OllamaClient
     {
         this.http = http; this.baseUrl = baseUrl; this.model = model;
         this.timeout = timeout ?? TimeSpan.FromSeconds(120);
-        http.Timeout = Timeout.InfiniteTimeSpan;
+        // A shared HttpClient throws if Timeout is set after its first request, so set it once.
+        if (http.Timeout != Timeout.InfiniteTimeSpan) http.Timeout = Timeout.InfiniteTimeSpan;
     }
 
     public Task<string> GenerateAsync(string prompt, JsonElement schema, CancellationToken ct) =>
