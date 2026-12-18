@@ -25,9 +25,23 @@ public class AutoConfiguratorTests
         RpmForDuty = (_, d) => d * 20, // linear: spins down to 200 rpm at 10%
     };
 
-    private static AutoConfigurator Make(FakeBackend hw, Func<string, JsonElement, CancellationToken, Task<string>> gen, Settings? s = null) =>
+    private static AutoConfigurator Make(FakeBackend hw, Func<string, JsonElement, CancellationToken, Task<string>> gen, Settings? s = null,
+        Func<TimeSpan, CancellationToken, Task>? coolDelay = null) =>
         new(hw, new FanTest((_, _) => Task.CompletedTask), new LoadTest((_, _) => Task.CompletedTask),
-            new Burner(), gen, s ?? new Settings(), TimeSpan.FromSeconds(3));
+            new Burner(), gen, s ?? new Settings(), TimeSpan.FromSeconds(3), coolDelay ?? ((_, _) => Task.CompletedTask));
+
+    [Fact]
+    public async Task Hot_spike_cools_down_at_100_and_retries_the_fan()
+    {
+        var hw = Hw(Cpu);
+        hw.Snapshot = Snap() with { GpuTempC = 61 };
+        var waits = 0;
+        var r = await Make(hw, (_, _, _) => Task.FromResult(Reply(("cpu", Good))),
+            coolDelay: (_, _) => { waits++; Assert.Equal(100, hw.CurrentDuty["cpu"]); hw.Snapshot = Snap(); return Task.CompletedTask; })
+            .RunAsync(null, default);
+        Assert.True(r.Ok, r.Error);
+        Assert.Equal(1, waits);
+    }
 
     private static string Reply(params (string id, string pts)[] curves) =>
         "{\"curves\":[" + string.Join(",", curves.Select(c => $"{{\"fanId\":\"{c.id}\",\"points\":{c.pts},\"reason\":\"r\"}}")) + "]}";

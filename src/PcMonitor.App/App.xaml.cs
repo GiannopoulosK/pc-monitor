@@ -17,8 +17,12 @@ public partial class App : Application
     {
         base.OnStartup(e);
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        // "--exit" asks the running instance to exit the same way the tray Exit item does (for scripts and uninstall).
+        var exitSignal = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\PcMonitor.Exit");
+        if (e.Args.Contains("--exit")) { exitSignal.Set(); Shutdown(); return; }
         _single = new Mutex(true, @"Local\PcMonitor.SingleInstance", out var first);
         if (!first) { Shutdown(); return; } // two instances would fight over the fans
+        new Thread(() => { exitSignal.WaitOne(); Dispatcher.BeginInvoke(ExitApp); }) { IsBackground = true }.Start();
 
         SessionEnding += (_, _) => ExitApp();
         Exit += (_, _) => ExitApp();

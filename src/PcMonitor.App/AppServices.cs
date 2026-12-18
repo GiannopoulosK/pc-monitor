@@ -41,6 +41,8 @@ public sealed class AppServices : IAppServices
     private int _boostBusy, _askBusy;
 
     public ControlLoop Loop { get; }
+    private double? _gpuLoad; // from the fan loop; gates the LLM boost
+    private const double LlmBusyGpuPct = 30;
 
     public AppServices()
     {
@@ -66,6 +68,7 @@ public sealed class AppServices : IAppServices
         // Dry run never writes fans and the BIOS keeps control, so there is nothing for the guard to restore.
         if (_settings.DryRun) Log("Dry run: guard not started."); else LaunchGuard();
         Loop = new ControlLoop(_backend, () => Profile, () => _settings, _heartbeat, TimeProvider.System, Log);
+        Loop.Ticked += (snap, _) => _gpuLoad = snap.GpuLoadPct;
         Loop.Start();
         var winBoost = new WindowsBoostBackend(Log);
         _boostHw = _settings.DryRun ? new DryRunBoostBackend(winBoost, DryLog) : winBoost;
@@ -130,9 +133,11 @@ public sealed class AppServices : IAppServices
                 var ollama = procs.Any(p => p.Name.StartsWith("ollama", StringComparison.OrdinalIgnoreCase))
                     && new OllamaClient(_http, s.OllamaUrl, s.Model).IsModelLoadedAsync(CancellationToken.None).GetAwaiter().GetResult();
                 target = WorkloadDetector.Detect(procs, _boostHw.GpuComputePids(), _boostHw.SteamCommonFolders(), ollama);
+                // A model can stay loaded for hours (Ollama keep_alive); boost an LLM only while the GPU is busy.
+                if (target?.Kind == BoostKind.Llm && !(_gpuLoad >= LlmBusyGpuPct)) target = null;
             }
             _boost.Tick(target, _autoTask is { IsCompleted: false }, DateTimeOffset.UtcNow);
-            if (target is null && _boost.Active is null) AskForGamePlan(s);
+            if (target?.Kind != BoostKind.Game) AskForGamePlan(s); // spec: ask only while no game runs; an LLM boost is fine
         }
         catch (Exception e) { Log("Boost tick failed: " + e.Message); }
         finally { Volatile.Write(ref _boostBusy, 0); }

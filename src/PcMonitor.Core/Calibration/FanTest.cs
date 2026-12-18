@@ -5,7 +5,9 @@ namespace PcMonitor.Core.Calibration;
 /// <summary>The CPU or GPU reached the trigger temperature (or the CPU sensor vanished) during a fan test.</summary>
 public sealed class FanTestAbortedException : Exception
 {
-    public FanTestAbortedException(string message) : base(message) { }
+    public FanTestAbortedException(string message, bool hot = false) : base(message) => Hot = hot;
+    /// <summary>A temperature hit the trigger (worth a cool-down and retry), not a lost sensor.</summary>
+    public bool Hot { get; }
 }
 
 public sealed class FanTest
@@ -31,7 +33,7 @@ public sealed class FanTest
             foreach (var f in hw.Fans.Where(f => f.Controllable)) hw.SetDuty(f.Id, 100);
             throw new FanTestAbortedException(lost
                 ? "Stopped: the CPU temperature could not be read during the fan test."
-                : $"Stopped: {(snap.CpuTempC >= _triggerC ? "CPU" : "GPU")} reached {_triggerC:0} \u00b0C during the fan test. Let the PC cool and try again.");
+                : $"Stopped: {(snap.CpuTempC >= _triggerC ? "CPU" : "GPU")} reached {_triggerC:0} \u00b0C during the fan test. Let the PC cool and try again.", hot: !lost);
         }
         return snap;
     }

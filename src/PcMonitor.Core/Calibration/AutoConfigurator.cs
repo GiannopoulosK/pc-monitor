@@ -24,11 +24,16 @@ public sealed class AutoConfigurator
     private readonly Func<string, JsonElement, CancellationToken, Task<string>> _generate;
     private readonly Settings _settings;
     private readonly TimeSpan _loadDuration;
+    private readonly Func<TimeSpan, CancellationToken, Task> _delay;
+    private const int HotRetries = 3;
+    private static readonly TimeSpan CoolPoll = TimeSpan.FromSeconds(5), CoolMax = TimeSpan.FromMinutes(5);
 
     public AutoConfigurator(IHardwareBackend hw, FanTest fanTest, LoadTest loadTest, ICpuBurner burner,
-        Func<string, JsonElement, CancellationToken, Task<string>> generate, Settings settings, TimeSpan? loadDuration = null)
+        Func<string, JsonElement, CancellationToken, Task<string>> generate, Settings settings, TimeSpan? loadDuration = null,
+        Func<TimeSpan, CancellationToken, Task>? delay = null)
     {
         (_hw, _fanTest, _loadTest, _burner, _generate, _settings) = (hw, fanTest, loadTest, burner, generate, settings);
+        _delay = delay ?? Task.Delay;
         _loadDuration = loadDuration ?? TimeSpan.FromMinutes(2);
     }
 
@@ -45,7 +50,7 @@ public sealed class AutoConfigurator
             foreach (var f in knownTests is null ? fans : [])
             {
                 ct.ThrowIfCancellationRequested();
-                tests.Add(await _fanTest.RunAsync(_hw, f, progress, ct));
+                tests.Add(await TestWithCoolDownAsync(f, progress, ct));
             }
         }
         catch (FanTestAbortedException e) { return Fail(tests, notes, e.Message); }
@@ -89,6 +94,28 @@ public sealed class AutoConfigurator
             entries.Add(new FanProfileEntry(f.Id, v.Curve, sources[f.Id], t.StallDutyPct, sugg?.Reason ?? ""));
         }
         return new AutoConfigResult(true, new Profile(DateTime.UtcNow, _settings.Model, entries), tests, notes, null);
+    }
+
+    // Background GPU/CPU bursts can hit the trigger mid-test. FanTest already set every fan to 100%;
+    // wait (still at 100%) until both are 5 degrees under the trigger, then test that fan again.
+    private async Task<FanTestResult> TestWithCoolDownAsync(FanChannel f, IProgress<string>? progress, CancellationToken ct)
+    {
+        for (int attempt = 1; ; attempt++)
+        {
+            try { return await _fanTest.RunAsync(_hw, f, progress, ct); }
+            catch (FanTestAbortedException e) when (e.Hot && attempt < HotRetries)
+            {
+                progress?.Report($"Too hot during the {f.Name} test; fans at 100%, cooling down before retry {attempt + 1}...");
+                var cool = _settings.TriggerC - 5; // this CPU idles near 50, so 10 under would never clear
+                for (var waited = TimeSpan.Zero; ; waited += CoolPoll)
+                {
+                    var s = _hw.Read();
+                    if (s.CpuTempC < cool && !(s.GpuTempC >= cool)) break;
+                    if (waited >= CoolMax) throw;
+                    await _delay(CoolPoll, ct);
+                }
+            }
+        }
     }
 
     private static AutoConfigResult Fail(List<FanTestResult> tests, List<string> notes, string error) =>
