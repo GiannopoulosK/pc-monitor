@@ -27,7 +27,7 @@ The tray menu itself was not clicked (Windows 11 hides tray icons from automatio
 
 - Fan names are still "Fan #1…" (Settings → names). Headers 3 and 4 have no fan, so they read 0 rpm at 100%.
 - If the guard undoes a boost, the app still shows it as boosted until that workload ends.
-- GPU load: `C:\dev\wallpaper machine\...\wallpaper-machine.exe` is the steady user (about 13% at 04:21, per-process GPU counters). Together with the ffmpeg job it is the likely cause of the 100% bursts that hit 60 °C.
+- GPU load: a 3-minute sample at 04:29-04:32 found only two processes on the GPU: `wallpaper-machine.exe` (6-23%) and `ffmpeg.exe` (5%). The GPU stayed at 41-43 °C, with no spike during the sample. So the earlier spikes to 60 °C came from one of these two, most likely wallpaper-machine, since it is the one whose load jumps around. Auto-configure waits out such spikes with the fans at 100%.
 
 ## Admin runner
 
