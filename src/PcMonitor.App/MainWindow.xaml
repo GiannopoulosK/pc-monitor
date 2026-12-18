@@ -25,8 +25,7 @@
   <WindowChrome.WindowChrome>
     <WindowChrome CaptionHeight="36" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
   </WindowChrome.WindowChrome>
-  <Border x:Name="Frame" Margin="14" CornerRadius="10" Background="#401E2124" BorderBrush="#993DDC97" BorderThickness="1">
-   <Border.Effect><DropShadowEffect Color="#3DDC97" ShadowDepth="0" BlurRadius="22" Opacity="0.6"/></Border.Effect>
+  <Border x:Name="Frame" Background="#401E2124">
    <Grid>
     <Grid.RowDefinitions><RowDefinition Height="36"/><RowDefinition Height="*"/></Grid.RowDefinitions>
     <DockPanel Background="Transparent">

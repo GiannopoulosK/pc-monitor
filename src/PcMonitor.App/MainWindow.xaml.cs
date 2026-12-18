@@ -16,9 +16,15 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         DataContext = vm;
-        SourceInitialized += (_, _) => EnableBlur();
+        SourceInitialized += (_, _) => { EnableBlur(); Round(); };
         StateChanged += (_, _) => OnState();
+        glow = new GlowWindow(this);
+        Closed += (_, _) => glow.Close();
     }
+
+    readonly GlowWindow glow;
+    [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int v, int size);
+    void Round() { var v = 2; DwmSetWindowAttribute(new WindowInteropHelper(this).Handle, 33, ref v, 4); } // DWMWA_WINDOW_CORNER_PREFERENCE = round
 
     // Frost: acrylic (4), else plain blur (3), else solid anthracite so text stays readable.
     void EnableBlur()
@@ -44,13 +50,11 @@ public partial class MainWindow : Window
         finally { Marshal.FreeHGlobal(p); }
     }
 
-    // A maximized borderless WPF window overflows the screen by the resize border; inset and drop the glow.
+    // A maximized borderless WPF window overflows the screen by the resize border; inset it.
     void OnState()
     {
         var max = WindowState == WindowState.Maximized;
-        Frame.Margin = max ? new Thickness(7) : new Thickness(14);
-        Frame.CornerRadius = new CornerRadius(max ? 0 : 10);
-        Frame.Effect = max ? null : new System.Windows.Media.Effects.DropShadowEffect { Color = Color.FromRgb(0x3D, 0xDC, 0x97), ShadowDepth = 0, BlurRadius = 22, Opacity = 0.6 };
+        Frame.Margin = new Thickness(max ? 7 : 0);
         MaxBtn.Content = max ? "\uE923" : "\uE922";
     }
 
