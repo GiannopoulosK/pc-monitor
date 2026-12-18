@@ -107,7 +107,8 @@ public sealed class LhmBackend : IHardwareBackend
                 Val(SensorType.Load, "CPU Total"), Val(SensorType.Load, "GPU Core"),
                 Max(SensorType.Clock, "CPU Core", new[] { HardwareType.Cpu }),
                 Max(SensorType.Clock, "GPU Core", gpus),
-                rpm, duty, Max(SensorType.Load, "Memory", new[] { HardwareType.Memory }));
+                rpm, duty, sensors.FirstOrDefault(s => s.SensorType == SensorType.Load && s.Name == "Memory"
+                    && s.Hardware.HardwareType == HardwareType.Memory && !s.Hardware.Name.StartsWith("Virtual"))?.Value); // physical RAM, as Task Manager shows
         }
     }
 
