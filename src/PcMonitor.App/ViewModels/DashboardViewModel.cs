@@ -6,16 +6,16 @@ namespace PcMonitor.App.ViewModels;
 
 public sealed class FanRowViewModel : Observable
 {
-    private string _rpm = Fmt.Dash, _duty = Fmt.Dash, _source = Fmt.Dash, _control;
+    private string _rpm = Fmt.Dash, _duty = Fmt.Dash, _source = Fmt.Dash, _control, _name;
     private bool _empty;
     public FanRowViewModel(FanChannel f)
     {
-        Id = f.Id; Name = f.Name; Controllable = f.Controllable;
+        Id = f.Id; _name = f.Name; Controllable = f.Controllable;
         Kind = f.Kind == FanKind.Gpu ? "GPU" : "Motherboard";
         _control = f.Controllable ? "Controllable" : Fmt.Dash; // a header without a fan is only known from its rpm
     }
     public string Id { get; }
-    public string Name { get; }
+    public string Name { get => _name; set => Set(ref _name, value); }
     public string Kind { get; }
     public bool Controllable { get; }
     public string Control { get => _control; private set => Set(ref _control, value); }
@@ -116,6 +116,7 @@ public sealed class DashboardViewModel : Observable
         var profile = _svc.Profile;
         foreach (var (row, fan) in Fans.Zip(_svc.Fans))
         {
+            row.Name = fan.Name;
             var entry = profile?.Fans.FirstOrDefault(e => e.FanId == fan.Id);
             row.Source = !fan.Controllable ? Fmt.Dash
                 : Fmt.Source(entry?.Source ?? DutyPlanner.DefaultSource(fan));

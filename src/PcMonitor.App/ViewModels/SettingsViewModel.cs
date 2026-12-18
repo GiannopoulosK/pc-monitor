@@ -103,7 +103,7 @@ public sealed class SettingsViewModel : Observable
             });
             Status = DryRun != _svc.RunningDryRun
                 ? "Saved. The dry-run change takes effect the next time PC Monitor starts."
-                : "Saved. Fan name changes show after PC Monitor restarts.";
+                : "Saved.";
         }
         catch (Exception e) { StatusIsError = true; Status = "Could not save: " + e.Message; }
     }

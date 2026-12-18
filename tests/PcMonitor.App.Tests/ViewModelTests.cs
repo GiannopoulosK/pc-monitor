@@ -158,4 +158,14 @@ public class ViewModelTests
         vm.ToggleAutostart.Execute(null);
         Assert.Contains("access denied", vm.AutostartError);
     }
+
+    [Fact]
+    public void Dashboard_shows_a_renamed_fan_without_restart()
+    {
+        var svc = new FakeServices();
+        var vm = new DashboardViewModel(svc);
+        svc.Fans = svc.Fans.Select((f, i) => i == 0 ? f with { Name = "Front 1" } : f).ToArray();
+        vm.Refresh();
+        Assert.Equal("Front 1", vm.Fans[0].Name);
+    }
 }

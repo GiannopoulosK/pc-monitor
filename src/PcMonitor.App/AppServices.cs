@@ -91,7 +91,10 @@ public sealed class AppServices : IAppServices
     public Settings Settings => _settings;
     public bool RunningDryRun { get; }
     public string ControlMode => Loop.Mode;
-    public IReadOnlyList<FanChannel> Fans => _backend.Fans;
+    // Names from the current settings, so a rename shows without a restart.
+    // shortcut: a removed name falls back to the name the backend got at startup until the next restart.
+    public IReadOnlyList<FanChannel> Fans => _backend.Fans
+        .Select(f => _settings.FanNames?.TryGetValue(f.Id, out var n) == true ? f with { Name = n } : f).ToList();
     public IReadOnlyList<string> Diagnostics => _diagnostics;
 
     public Profile? Profile
@@ -202,7 +205,7 @@ public sealed class AppServices : IAppServices
 
     public async Task<string> TestFanAsync(string fanId, CancellationToken ct)
     {
-        var fan = _backend.Fans.FirstOrDefault(f => f.Id == fanId && f.Controllable);
+        var fan = Fans.FirstOrDefault(f => f.Id == fanId && f.Controllable);
         if (fan is null) return "That fan cannot be controlled.";
         if (RunningDryRun) { var m = $"[dry-run] would test {fan.Name}"; Log(m); return m; }
         var trigger = _settings.TriggerC;
