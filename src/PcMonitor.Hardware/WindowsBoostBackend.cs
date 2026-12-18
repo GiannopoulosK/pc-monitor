@@ -36,8 +36,8 @@ public sealed partial class WindowsBoostBackend(Action<string>? log = null) : IB
         {
             if (Nvml.nvmlDeviceGetTemperature(_dev, 0, out var t) != 0) { Fail("temperature", 1); return null; }
             Nvml.nvmlDeviceGetClockInfo(_dev, 0, out var core); Nvml.nvmlDeviceGetClockInfo(_dev, 2, out var mem);
-            if (Nvml.nvmlDeviceGetGpcClkVfOffset(_dev, out var co) != 0) co = 0;
-            if (Nvml.nvmlDeviceGetMemClkVfOffset(_dev, out var mo) != 0) mo = 0;
+            if (Nvml.GetOffset(_dev, Nvml.ClockGraphics, out var co) != 0) co = 0;
+            if (Nvml.GetOffset(_dev, Nvml.ClockMem, out var mo) != 0) mo = 0;
             var rc = Nvml.nvmlDeviceGetPowerManagementLimit(_dev, out var lim);
             if (rc != 0) { Fail("power limit", rc); return null; }
             Nvml.nvmlDeviceGetPowerManagementDefaultLimit(_dev, out var def);
@@ -51,8 +51,8 @@ public sealed partial class WindowsBoostBackend(Action<string>? log = null) : IB
     public void SetGpu(int coreOffsetMhz, int memOffsetMhz, int powerLimitMw)
     {
         if (!Gpu()) return;
-        Check("SetGpcClkVfOffset", Nvml.nvmlDeviceSetGpcClkVfOffset(_dev, coreOffsetMhz));
-        Check("SetMemClkVfOffset", Nvml.nvmlDeviceSetMemClkVfOffset(_dev, memOffsetMhz));
+        Check("SetClockOffsets(graphics)", Nvml.SetOffset(_dev, Nvml.ClockGraphics, coreOffsetMhz));
+        Check("SetClockOffsets(memory)", Nvml.SetOffset(_dev, Nvml.ClockMem, memOffsetMhz));
         Check("SetPowerManagementLimit", Nvml.nvmlDeviceSetPowerManagementLimit(_dev, (uint)powerLimitMw));
     }
 
@@ -186,10 +186,15 @@ internal static class Nvml
     [DllImport(Dll)] public static extern int nvmlDeviceGetHandleByIndex_v2(uint index, out IntPtr dev);
     [DllImport(Dll)] public static extern int nvmlDeviceGetTemperature(IntPtr dev, int sensor, out uint temp);
     [DllImport(Dll)] public static extern int nvmlDeviceGetClockInfo(IntPtr dev, int type, out uint mhz);
-    [DllImport(Dll)] public static extern int nvmlDeviceGetGpcClkVfOffset(IntPtr dev, out int offset);
-    [DllImport(Dll)] public static extern int nvmlDeviceSetGpcClkVfOffset(IntPtr dev, int offset);
-    [DllImport(Dll)] public static extern int nvmlDeviceGetMemClkVfOffset(IntPtr dev, out int offset);
-    [DllImport(Dll)] public static extern int nvmlDeviceSetMemClkVfOffset(IntPtr dev, int offset);
+    // nvml*ClkVfOffset returns NOT_SUPPORTED on GeForce under Windows; the struct API works (tested on the RTX 3060, driver 621).
+    public const int ClockGraphics = 0, ClockMem = 2;
+    [StructLayout(LayoutKind.Sequential)]
+    public struct ClockOffset { public uint version; public int type, pstate, clockOffsetMHz, minClockOffsetMHz, maxClockOffsetMHz; }
+    [DllImport(Dll)] private static extern int nvmlDeviceGetClockOffsets(IntPtr dev, ref ClockOffset o);
+    [DllImport(Dll)] private static extern int nvmlDeviceSetClockOffsets(IntPtr dev, ref ClockOffset o);
+    private static ClockOffset Make(int type) => new() { version = (uint)Marshal.SizeOf<ClockOffset>() | (1u << 24), type = type, pstate = 0 };
+    public static int GetOffset(IntPtr dev, int type, out int mhz) { var o = Make(type); var r = nvmlDeviceGetClockOffsets(dev, ref o); mhz = o.clockOffsetMHz; return r; }
+    public static int SetOffset(IntPtr dev, int type, int mhz) { var o = Make(type); o.clockOffsetMHz = mhz; return nvmlDeviceSetClockOffsets(dev, ref o); }
     [DllImport(Dll)] public static extern int nvmlDeviceGetPowerManagementLimit(IntPtr dev, out uint mw);
     [DllImport(Dll)] public static extern int nvmlDeviceGetPowerManagementDefaultLimit(IntPtr dev, out uint mw);
     [DllImport(Dll)] public static extern int nvmlDeviceGetPowerManagementLimitConstraints(IntPtr dev, out uint min, out uint max);
