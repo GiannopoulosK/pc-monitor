@@ -25,7 +25,8 @@ public partial class MainWindow : Window
 
     readonly GlowWindow glow;
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int v, int size);
-    void Round() { var v = 2; DwmSetWindowAttribute(new WindowInteropHelper(this).Handle, 33, ref v, 4); } // DWMWA_WINDOW_CORNER_PREFERENCE = round
+    // Windows' own 8px corner and grey border would sit outside our 22 DIP region and misalign the glow, so turn both off.
+    void Round() { var h = new WindowInteropHelper(this).Handle; int square = 1, none = unchecked((int)0xFFFFFFFE); DwmSetWindowAttribute(h, 33, ref square, 4); DwmSetWindowAttribute(h, 34, ref none, 4); }
 
     // Frost: acrylic (4), else plain blur (3), else solid anthracite so text stays readable.
     void EnableBlur()

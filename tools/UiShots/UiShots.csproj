@@ -3,6 +3,8 @@
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <!-- WinForms only for CopyFromScreen in live mode; keep its names out of scope -->
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <NoWarn>$(NoWarn);NU1701</NoWarn>
@@ -12,4 +14,5 @@
     <!-- Linked, not referenced: the test project drags in xunit. -->
     <Compile Include="..\..\tests\PcMonitor.App.Tests\FakeServices.cs" Link="FakeServices.cs" />
   </ItemGroup>
+  <ItemGroup><Using Remove="System.Windows.Forms" /><Using Remove="System.Drawing" /></ItemGroup>
 </Project>
