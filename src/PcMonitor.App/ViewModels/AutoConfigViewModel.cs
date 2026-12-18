@@ -53,7 +53,8 @@ public sealed class AutoConfigViewModel : Observable
     public bool CanApply => _result is { Ok: true, Proposed.Fans.Count: > 0 } && !DryRun;
     public bool DryRun => _svc.RunningDryRun;
     public string Description =>
-        $"Tests each controllable fan, then loads the CPU, then asks {_svc.Settings.Model} for fan curves. " +
+        (_svc.Settings.UseLlm ? $"Tests each controllable fan, then loads the CPU, then asks {_svc.Settings.Model} for fan curves. "
+            : "Tests each controllable fan, then gives each a generic curve from its lowest stable speed (no language model). ") +
         $"Every curve is checked so it reaches 100% by {_svc.Settings.TriggerC:0} \u00b0C. Fans run at 100% while the tests run.";
     public string EmptyText => "Nothing to apply: no controllable fan received a curve. The current profile is unchanged.";
     public bool ShowEmptyText => HasResult && _result is { Proposed.Fans.Count: 0 };

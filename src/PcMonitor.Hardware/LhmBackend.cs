@@ -17,7 +17,7 @@ public sealed class LhmBackend : IHardwareBackend
 
     public LhmBackend(IReadOnlyDictionary<string, string>? fanNames = null)
     {
-        _computer = new Computer { IsCpuEnabled = true, IsGpuEnabled = true, IsMotherboardEnabled = true, IsControllerEnabled = true };
+        _computer = new Computer { IsCpuEnabled = true, IsGpuEnabled = true, IsMotherboardEnabled = true, IsControllerEnabled = true, IsMemoryEnabled = true };
         try { _computer.Open(); }
         catch (Exception ex) { _diagnostics.Add($"Computer.Open failed: {ex.GetType().Name}: {ex.Message}"); }
 

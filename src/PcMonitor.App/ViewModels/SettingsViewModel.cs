@@ -31,7 +31,7 @@ public sealed class SettingsViewModel : Observable
 
     private readonly IAppServices _svc;
     private string _trigger, _release, _model, _url, _status = "", _autostartText = "";
-    private bool _quietIdle, _boost, _boostGpu, _dryRun, _statusIsError, _autostartKnown, _autostartOn;
+    private bool _useLlm, _quietIdle, _boost, _boostGpu, _dryRun, _statusIsError, _autostartKnown, _autostartOn;
     private string? _autostartError;
 
     public SettingsViewModel(IAppServices svc)
@@ -39,7 +39,7 @@ public sealed class SettingsViewModel : Observable
         _svc = svc;
         var s = svc.Settings;
         (_trigger, _release, _model, _url, _dryRun) = (Num(s.TriggerC), Num(s.ReleaseC), s.Model, s.OllamaUrl, s.DryRun);
-        _quietIdle = s.QuietIdle; _boost = s.Boost; _boostGpu = s.BoostGpuOverclock;
+        _useLlm = s.UseLlm; _quietIdle = s.QuietIdle; _boost = s.Boost; _boostGpu = s.BoostGpuOverclock;
         foreach (var f in svc.Fans.Where(f => f.Controllable))
         {
             FanSource? ov = s.SourceOverrides is not null && s.SourceOverrides.TryGetValue(f.Id, out var v) ? v : null;
@@ -59,6 +59,7 @@ public sealed class SettingsViewModel : Observable
     public string ReleaseText { get => _release; set => Set(ref _release, value); }
     public string Model { get => _model; set => Set(ref _model, value); }
     public string OllamaUrl { get => _url; set => Set(ref _url, value); }
+    public bool UseLlm { get => _useLlm; set => Set(ref _useLlm, value); }
     public bool QuietIdle { get => _quietIdle; set => Set(ref _quietIdle, value); }
     public bool Boost { get => _boost; set => Set(ref _boost, value); }
     public bool BoostGpuOverclock { get => _boostGpu; set => Set(ref _boostGpu, value); }
@@ -110,7 +111,7 @@ public sealed class SettingsViewModel : Observable
         {
             _svc.SaveSettings(_svc.Settings with
             {
-                TriggerC = t, ReleaseC = r, Model = Model.Trim(), OllamaUrl = OllamaUrl.Trim(), DryRun = DryRun, QuietIdle = QuietIdle, Boost = Boost, BoostGpuOverclock = BoostGpuOverclock,
+                TriggerC = t, ReleaseC = r, Model = Model.Trim(), OllamaUrl = OllamaUrl.Trim(), DryRun = DryRun, UseLlm = UseLlm, QuietIdle = QuietIdle, Boost = Boost, BoostGpuOverclock = BoostGpuOverclock,
                 SourceOverrides = overrides.Count == 0 ? null : overrides,
                 FanNames = names.Count == 0 ? null : names,
                 FanOrder = Sources.Select(s => s.FanId).ToList(),

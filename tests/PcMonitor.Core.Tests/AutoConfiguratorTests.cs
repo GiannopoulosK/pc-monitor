@@ -115,7 +115,7 @@ public class AutoConfiguratorTests
         Assert.Equal(2, r.Proposed!.Fans.Count);
         Assert.All(r.Proposed.Fans, e => Assert.Equal(100, e.Curve.Evaluate(60)));
         Assert.Contains(r.Notes, n => n.Contains("100"));
-        Assert.Contains(r.Notes, n => n.Contains("Gemma gave no curve for Case Fan; safe default used"));
+        Assert.Contains(r.Notes, n => n.Contains("gemma4:12b gave no curve for Case Fan; safe default used"));
     }
 
     [Fact]
@@ -154,5 +154,18 @@ public class AutoConfiguratorTests
         Assert.True(r.Ok, r.Error);
         Assert.Equal(2, r.Proposed!.Fans.Count);
         Assert.All(r.Proposed.Fans, e => Assert.Equal(100, e.Curve.Evaluate(s.TriggerC)));
+    }
+
+    [Fact]
+    public async Task Without_a_language_model_each_fan_gets_the_generic_curve()
+    {
+        var hw = Hw(Cpu);
+        var asked = false;
+        var r = await Make(hw, (_, _, _) => { asked = true; return Task.FromResult("{}"); }, new Settings(UseLlm: false)).RunAsync(null, default);
+        Assert.True(r.Ok);
+        Assert.False(asked);
+        Assert.Equal("Generic", r.Proposed!.Model);
+        var e = Assert.Single(r.Proposed.Fans);
+        Assert.Equal(100, e.Curve.Evaluate(60));
     }
 }

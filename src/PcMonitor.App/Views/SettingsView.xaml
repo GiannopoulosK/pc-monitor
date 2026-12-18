@@ -91,6 +91,15 @@
           <TextBlock Text="Language model" Style="{StaticResource H2}" Margin="0,12,0,4"/>
           <Grid MinHeight="56">
             <StackPanel VerticalAlignment="Center" Margin="0,8">
+              <TextBlock Text="Use a language model"/>
+              <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" TextTrimming="None" MaxWidth="480" HorizontalAlignment="Left"
+                         Text="On: Auto-configure asks a local Ollama model for curves fitted to this PC. Off: a generic curve per fan, from its lowest stable speed to 100% at the trigger. No Ollama needed."/>
+            </StackPanel>
+            <CheckBox IsChecked="{Binding UseLlm}" Content="On" HorizontalAlignment="Right" VerticalAlignment="Center" Width="120"/>
+          </Grid>
+          <Border Style="{StaticResource HRule}"/>
+          <Grid MinHeight="56">
+            <StackPanel VerticalAlignment="Center" Margin="0,8">
               <TextBlock Text="Model name"/>
               <TextBlock Text="The Ollama model that proposes fan curves." Style="{StaticResource Small}"/>
             </StackPanel>

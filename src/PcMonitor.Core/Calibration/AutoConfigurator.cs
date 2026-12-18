@@ -55,22 +55,30 @@ public sealed class AutoConfigurator
         }
         catch (FanTestAbortedException e) { return Fail(tests, notes, e.Message); }
 
+        var sources = fans.ToDictionary(f => f.Id,
+            f => _settings.SourceOverrides?.TryGetValue(f.Id, out var s) == true ? s : DutyPlanner.DefaultSource(f));
+        if (!_settings.UseLlm) // generic: the safe default curve from each fan's measured stall speed, no load test
+            return Build(fans, tests, sources, null, notes, "Generic");
+
         var load = await _loadTest.RunAsync(_hw, _burner, _loadDuration, progress, ct);
         if (load.Aborted) notes.Add("Load test aborted early: " + load.AbortReason);
 
-        var sources = fans.ToDictionary(f => f.Id,
-            f => _settings.SourceOverrides?.TryGetValue(f.Id, out var s) == true ? s : DutyPlanner.DefaultSource(f));
         var prompt = PromptBuilder.Build(fans, tests, load, sources, _settings.TriggerC);
 
         progress?.Report("Asking " + _settings.Model + "...");
         string json;
         try { json = await _generate(prompt, ReplyParser.Schema, ct); }
-        catch (OllamaException e) { return Fail(tests, notes, e.Message); }
+        catch (OllamaException e) { return Fail(tests, notes, e.Message + " To set up without a language model, turn off \"Use a language model\" in Settings."); }
 
         var outcome = ReplyParser.Parse(json, fans);
         if (outcome.Reply is null) return Fail(tests, notes, string.Join(" ", outcome.Errors));
         notes.AddRange(outcome.Errors);
+        return Build(fans, tests, sources, outcome.Reply, notes, _settings.Model);
+    }
 
+    private AutoConfigResult Build(List<FanChannel> fans, List<FanTestResult> tests, Dictionary<string, FanSource> sources,
+        AutoConfigReply? reply, List<string> notes, string madeBy)
+    {
         var entries = new List<FanProfileEntry>();
         foreach (var f in fans)
         {
@@ -80,12 +88,12 @@ public sealed class AutoConfigurator
                 notes.Add($"{f.Name} runs at a fixed speed; set that header to PWM or DC mode in BIOS to control it. It is not in the profile.");
                 continue;
             }
-            var sugg = outcome.Reply.Curves.FirstOrDefault(c => c.FanId == f.Id);
+            var sugg = reply?.Curves.FirstOrDefault(c => c.FanId == f.Id);
             FanCurve curve;
             if (sugg is null)
             {
-                curve = FanCurve.SafeDefault(t.StallDutyPct);
-                notes.Add($"Gemma gave no curve for {f.Name}; safe default used");
+                curve = FanCurve.SafeDefault(t.StallDutyPct, _settings.TriggerC);
+                if (reply is not null) notes.Add($"{madeBy} gave no curve for {f.Name}; safe default used");
             }
             else curve = sugg.Curve;
 
@@ -93,7 +101,7 @@ public sealed class AutoConfigurator
             notes.AddRange(v.Fixes.Select(x => $"{f.Name}: {x}"));
             entries.Add(new FanProfileEntry(f.Id, v.Curve, sources[f.Id], t.StallDutyPct, sugg?.Reason ?? ""));
         }
-        return new AutoConfigResult(true, new Profile(DateTime.UtcNow, _settings.Model, entries), tests, notes, null);
+        return new AutoConfigResult(true, new Profile(DateTime.UtcNow, madeBy, entries), tests, notes, null);
     }
 
     // Background GPU/CPU bursts can hit the trigger mid-test. FanTest already set every fan to 100%;
