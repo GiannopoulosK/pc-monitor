@@ -57,20 +57,33 @@ static class Program
         vm.Dashboard.OnTick(snap, new Dictionary<string, double>());
         vm.Settings.GetType(); // touch so settings load before the first render
 
-        if (args.Contains("--live")) // show the real window (glow + rounded region) on screen and photograph it
+        if (args.Contains("--live")) // show the real window (glow, rounded corners, live charts) on a plain backdrop and photograph each page
         {
-            win.WindowStartupLocation = WindowStartupLocation.Manual; win.Left = 200; win.Top = 120; win.Width = 1000; win.Height = 760; win.Topmost = true;
-            win.Show();
+            const int M = 60; // backdrop margin around the window, in DIPs
+            win.WindowStartupLocation = WindowStartupLocation.Manual; win.Left = 200; win.Top = 100; win.Width = 1100; win.Height = 820; win.Topmost = true;
+            var back = new Window { WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false, Topmost = true, Background = new SolidColorBrush(Color.FromRgb(0x14, 0x16, 0x18)),
+                Left = win.Left - M, Top = win.Top - M, Width = win.Width + 2 * M, Height = win.Height + 2 * M };
+            back.Show(); win.Show();
+            var pages = new (string Name, Action Prep)[]
+            {
+                ("dashboard", () => vm.Page = "Dashboard"),
+                ("autoconfig", () => { vm.Page = "AutoConfig"; vm.AutoConfig.Show(svc.Result); }),
+                ("settings", () => vm.Page = "Settings"),
+            };
+            var i = 0;
             var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2.5) };
+            pages[0].Prep();
             t.Tick += (_, _) =>
             {
-                t.Stop();
                 var k = VisualTreeHelper.GetDpi(win).DpiScaleX;
-                int x = (int)((win.Left - 40) * k), y = (int)((win.Top - 40) * k), w = (int)((win.ActualWidth + 80) * k), h = (int)((win.ActualHeight + 80) * k);
-                using var bmp = new System.Drawing.Bitmap(w, h);
-                using (var g = System.Drawing.Graphics.FromImage(bmp)) g.CopyFromScreen(x, y, 0, 0, new System.Drawing.Size(w, h));
-                bmp.Save(System.IO.Path.Combine(dir, "live.png"));
-                app.Shutdown();
+                int x = (int)((win.Left - M) * k), y = (int)((win.Top - M) * k), w = (int)((win.ActualWidth + 2 * M) * k), h = (int)((win.ActualHeight + 2 * M) * k);
+                using (var bmp = new System.Drawing.Bitmap(w, h))
+                {
+                    using (var g = System.Drawing.Graphics.FromImage(bmp)) g.CopyFromScreen(x, y, 0, 0, new System.Drawing.Size(w, h));
+                    bmp.Save(System.IO.Path.Combine(dir, $"{pages[i].Name}.png"));
+                }
+                if (++i == pages.Length) { t.Stop(); app.Shutdown(); return; }
+                pages[i].Prep();
             };
             t.Start();
             app.Run();

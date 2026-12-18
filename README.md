@@ -4,6 +4,8 @@ A Windows fan controller and monitor, in the spirit of ASUS AI Suite. It reads y
 
 Built with C# and WPF on .NET 10, using [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) for sensors and fan control.
 
+![Dashboard: temperatures, load, a five-minute chart and every fan with its own I / II / III mode](docs/screenshots/dashboard.png)
+
 ## Features
 
 - **Safety rule:** every fan goes to 100% when the CPU or GPU reaches the trigger temperature (60 °C by default), whatever else is set. A separate guard process puts the fans back under BIOS control if the app crashes.
@@ -13,6 +15,14 @@ Built with C# and WPF on .NET 10, using [LibreHardwareMonitor](https://github.co
 - **Boost:** while a game or a local LLM is running, raises its priority, switches Windows to the High performance plan, and can apply a mild GPU overclock. Everything is put back when it stops.
 - **Your fans, your names:** rename fans, choose which temperature each follows, drag to reorder, hide empty headers, and test any fan at 100% from Settings.
 - Dark frosted-glass window with a mint glow, live temperature chart, and a tray icon.
+
+## Screenshots
+
+| Auto-configure | Settings |
+| --- | --- |
+| ![Auto-configure: a proposed curve for each fan, checked to reach 100% by 60 °C](docs/screenshots/autoconfig.png) | ![Settings: safety temperatures, dry run, quiet idle and boost options](docs/screenshots/settings.png) |
+
+The screenshots use sample sensor data.
 
 ## Requirements
 
