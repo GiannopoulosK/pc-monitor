@@ -1,0 +1,94 @@
+// Offscreen renders of the app UI over fake services. Never touches hardware: no backend, guard or control loop.
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using PcMonitor.App;
+using PcMonitor.App.Tests;
+using PcMonitor.App.ViewModels;
+using PcMonitor.Core.Calibration;
+using PcMonitor.Core.Control;
+using PcMonitor.Core.Curves;
+using PcMonitor.Core.Hardware;
+using PcMonitor.Core.Profiles;
+
+static class Program
+{
+    [STAThread]
+    static void Main(string[] args)
+    {
+        var dir = System.IO.Path.GetFullPath(args.Length > 0 ? args[0] : "shots");
+        System.IO.Directory.CreateDirectory(dir);
+
+        var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/PcMonitor;component/Theme.xaml", UriKind.Relative) });
+
+        string[] names = ["Fan #1", "Fan #2", "Fan #3", "Fan #4", "Fan #5", "Fan #6", "GPU Fan 1", "GPU Fan 2"];
+        double?[] rpm = [820, 1150, 0, 0, 790, 900, 0, 0];
+        double?[] duty = [34, 41, null, null, 34, 38, 0, 0];
+        var fans = names.Select((n, i) => new FanChannel($"f{i}", n, n.StartsWith("GPU") ? FanKind.Gpu : FanKind.Motherboard, i != 2 && i != 3)).ToArray();
+        FanProfileEntry Entry(FanChannel f, string why) => new(f.Id,
+            new FanCurve([new(30, 25), new(45, 38), new(55, 70), new(60, 100)]),
+            f.Kind == FanKind.Gpu ? FanSource.Gpu : FanSource.MaxCpuGpu, 22, why);
+        var controllable = fans.Where(f => f.Controllable).ToArray();
+        var profile = new Profile(DateTime.UtcNow, "gemma4:12b",
+            controllable.Select(f => Entry(f, "Quiet below 45 \u00b0C, ramps to full by 60 \u00b0C.")).ToList());
+
+        var svc = new FakeServices
+        {
+            Fans = fans, Profile = profile, RunningDryRun = false,
+            Diagnostics = ["Intel Core i7-8700 and NVIDIA GeForce RTX 3060 detected."],
+            Result = new AutoConfigResult(true, profile,
+                [], ["Fan #1: raised the first point from 18% to the 22% stall duty.",
+                     "Fan #3 runs at a fixed speed; set that header to PWM or DC mode in BIOS to control it. It is not in the profile."], null),
+        };
+        var vm = new MainViewModel(svc);
+        var win = new MainWindow(vm);
+        var root = (FrameworkElement)win.Content;
+
+        // Five minutes of believable history, then one live tick.
+        var now = DateTime.UtcNow;
+        var rnd = new Random(7);
+        for (var s = 300; s > 0; s -= 3)
+            vm.Dashboard.Chart.Add(now.AddSeconds(-s),
+                45 + 4 * Math.Sin(s / 40.0) + rnd.NextDouble() * 2, 41 + 2 * Math.Sin(s / 70.0) + rnd.NextDouble());
+        var snap = new SensorSnapshot(now, 47, 41, 18, 6, 4300, 300,
+            fans.Select((f, i) => (f.Id, rpm[i])).ToDictionary(x => x.Id, x => x.Item2),
+            fans.Select((f, i) => (f.Id, duty[i])).ToDictionary(x => x.Id, x => x.Item2), 37);
+        vm.Dashboard.OnTick(snap, new Dictionary<string, double>());
+        vm.Settings.GetType(); // touch so settings load before the first render
+
+        var shots = new (string Name, Action Prep)[]
+        {
+            ("dashboard", () => vm.Page = "Dashboard"),
+            ("autoconfig-idle", () => vm.Page = "AutoConfig"),
+            ("autoconfig-result", () => { vm.Page = "AutoConfig"; vm.AutoConfig.Show(svc.Result); }),
+            ("settings", () => vm.Page = "Settings"),
+        };
+        var n = 0;
+        foreach (var (name, prep) in shots)
+        {
+            prep();
+            var path = System.IO.Path.Combine(dir, $"{++n:00}-{name}.png");
+            Render(root, path);
+            Console.WriteLine(path);
+        }
+        app.Shutdown();
+    }
+
+    static void Pump() => Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+
+    static void Render(FrameworkElement root, string path)
+    {
+        const int W = 1200, H = 780;
+        // Root stays inside its Window so the Window.Resources data templates still apply.
+        root.Measure(new Size(W, H)); root.Arrange(new Rect(0, 0, W, H));
+        root.UpdateLayout(); Pump(); root.UpdateLayout(); Pump();
+        var bg = new DrawingVisual();
+        using (var dc = bg.RenderOpen()) dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(0x1E, 0x21, 0x24)), null, new Rect(0, 0, W, H));
+        var rtb = new RenderTargetBitmap(W, H, 96, 96, PixelFormats.Pbgra32);
+        rtb.Render(bg); rtb.Render(root);
+        var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(rtb));
+        using var f = System.IO.File.Create(path); enc.Save(f);
+    }
+}
