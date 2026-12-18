@@ -61,3 +61,18 @@ public class ClampDutyTests
     [InlineData(42.5, 42.5)]
     public void ClampsFinite(double v, double expected) => Assert.Equal(expected, LhmBackend.ClampDuty(v));
 }
+
+public class DryRunBoostBackendTests
+{
+    [Fact]
+    public void WritesOnlyLog()
+    {
+        var inner = new PcMonitor.Core.Tests.FakeBoostBackend();
+        var log = new List<string>();
+        var dry = new DryRunBoostBackend(inner, log.Add);
+        dry.SetGpu(100, 500, 212_000); dry.SetPowerPlan("x"); dry.SetPriority(1, System.Diagnostics.ProcessPriorityClass.High);
+        Assert.Empty(inner.Calls);
+        Assert.Equal(3, log.Count);
+        Assert.Same(inner.Gpu, dry.ReadGpu());
+    }
+}

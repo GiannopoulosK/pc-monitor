@@ -14,6 +14,7 @@
   <ItemGroup>
     <Using Include="Xunit" />
     <Compile Include="..\PcMonitor.Core.Tests\FakeBackend.cs" Link="FakeBackend.cs" />
+    <Compile Include="..\PcMonitor.Core.Tests\FakeBoostBackend.cs" Link="FakeBoostBackend.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\PcMonitor.Hardware\PcMonitor.Hardware.csproj" />

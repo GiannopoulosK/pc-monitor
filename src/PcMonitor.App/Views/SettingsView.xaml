@@ -65,6 +65,29 @@
 
       <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="24,8">
         <StackPanel>
+          <TextBlock Text="Boost" Style="{StaticResource H2}" Margin="0,12,0,4"/>
+          <Grid MinHeight="56">
+            <StackPanel VerticalAlignment="Center" Margin="0,8">
+              <TextBlock Text="Boost while gaming or running a local LLM"/>
+              <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" TextTrimming="None" MaxWidth="480" HorizontalAlignment="Left"
+                         Text="Switches Windows to the High performance plan and raises the priority of the game or model. Everything is put back 30 s after it stops, or if PC Monitor crashes."/>
+            </StackPanel>
+            <CheckBox IsChecked="{Binding Boost}" Content="On" HorizontalAlignment="Right" VerticalAlignment="Center" Width="120"/>
+          </Grid>
+          <Border Style="{StaticResource HRule}"/>
+          <Grid MinHeight="56">
+            <StackPanel VerticalAlignment="Center" Margin="0,8">
+              <TextBlock Text="GPU overclock"/>
+              <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" TextTrimming="None" MaxWidth="480" HorizontalAlignment="Left"
+                         Text="Mild: up to +100 MHz core, +500 MHz memory and the card's maximum power limit. Undone at 75 °C GPU."/>
+            </StackPanel>
+            <CheckBox IsChecked="{Binding BoostGpuOverclock}" Content="On" HorizontalAlignment="Right" VerticalAlignment="Center" Width="120"/>
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="24,8">
+        <StackPanel>
           <TextBlock Text="Language model" Style="{StaticResource H2}" Margin="0,12,0,4"/>
           <Grid MinHeight="56">
             <StackPanel VerticalAlignment="Center" Margin="0,8">

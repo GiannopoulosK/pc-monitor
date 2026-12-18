@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using PcMonitor.App.ViewModels;
 using PcMonitor.Core;
+using PcMonitor.Core.Boost;
 using PcMonitor.Core.Calibration;
 using PcMonitor.Core.Control;
 using PcMonitor.Core.Hardware;
@@ -31,6 +32,13 @@ public sealed class AppServices : IAppServices
     private volatile bool _exiting;
     private bool _shutDown;
     private readonly IReadOnlyList<string> _diagnostics;
+    private readonly IBoostBackend _boostHw;
+    private readonly BoostController _boost;
+    private readonly BoostProfiles _boostProfiles;
+    private readonly Timer _boostTimer;
+    private readonly HttpClient _http = new();
+    private readonly HashSet<string> _pendingGames = [];
+    private int _boostBusy, _askBusy;
 
     public ControlLoop Loop { get; }
 
@@ -59,6 +67,21 @@ public sealed class AppServices : IAppServices
         if (_settings.DryRun) Log("Dry run: guard not started."); else LaunchGuard();
         Loop = new ControlLoop(_backend, () => Profile, () => _settings, _heartbeat, TimeProvider.System, Log);
         Loop.Start();
+        var winBoost = new WindowsBoostBackend(Log);
+        _boostHw = _settings.DryRun ? new DryRunBoostBackend(winBoost, DryLog) : winBoost;
+        _boostProfiles = new BoostProfiles(_folder);
+        _boost = new BoostController(_boostHw, BoostMarker.PathIn(_folder), () => _settings, PlanFor, Log);
+        try // an earlier run that died mid-boost left the originals here; always restore for real, even in dry run
+        {
+            var marker = BoostMarker.Load(BoostMarker.PathIn(_folder));
+            if (marker is not null)
+            {
+                Log("Boost: restoring the originals from an earlier run.");
+                if (marker.Restore(winBoost, Log)) File.Delete(BoostMarker.PathIn(_folder));
+            }
+        }
+        catch (Exception e) { Log("Boost recovery failed: " + e.Message); }
+        _boostTimer = new Timer(_ => BoostTick(), null, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(2));
         if (!_settings.DryRun) _guardTimer = new Timer(_ => WatchGuard(), null, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5));
     }
 
@@ -82,6 +105,61 @@ public sealed class AppServices : IAppServices
     public void SaveSettings(Settings s) { _store.SaveSettings(s); _settings = s; }
 
     public void ApplyProfile(Profile p) { _store.Save(p); _profile = p; }
+
+    public string BoostText => _boost.Active?.Text ?? "";
+
+    private BoostPlan? PlanFor(BoostTarget t)
+    {
+        if (t.Kind != BoostKind.Game) return null;
+        var plan = _boostProfiles.Get(t.Name);
+        if (plan is null) lock (_pendingGames) _pendingGames.Add(t.Name); // ask the model once no game is running
+        return plan;
+    }
+
+    /// <summary>Own timer, own try/catch: nothing in here can delay or break the fan loop.</summary>
+    private void BoostTick()
+    {
+        if (_exiting || Interlocked.Exchange(ref _boostBusy, 1) == 1) return;
+        try
+        {
+            var s = _settings;
+            BoostTarget? target = null;
+            if (s.Boost)
+            {
+                var procs = _boostHw.Processes();
+                var ollama = procs.Any(p => p.Name.StartsWith("ollama", StringComparison.OrdinalIgnoreCase))
+                    && new OllamaClient(_http, s.OllamaUrl, s.Model).IsModelLoadedAsync(CancellationToken.None).GetAwaiter().GetResult();
+                target = WorkloadDetector.Detect(procs, _boostHw.GpuComputePids(), _boostHw.SteamCommonFolders(), ollama);
+            }
+            _boost.Tick(target, _autoTask is { IsCompleted: false }, DateTimeOffset.UtcNow);
+            if (target is null && _boost.Active is null) AskForGamePlan(s);
+        }
+        catch (Exception e) { Log("Boost tick failed: " + e.Message); }
+        finally { Volatile.Write(ref _boostBusy, 0); }
+    }
+
+    private void AskForGamePlan(Settings s)
+    {
+        string? game;
+        lock (_pendingGames) game = _pendingGames.FirstOrDefault();
+        if (game is null || Interlocked.Exchange(ref _askBusy, 1) == 1) return;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                var gpu = _boostHw.ReadGpu();
+                int defW = (gpu?.DefaultPowerMw ?? 0) / 1000, maxW = (gpu?.MaxPowerMw ?? 0) / 1000;
+                var hw = $"Intel i7-8700 (6 cores, locked multiplier), NVIDIA RTX 3060 12 GB, GPU power limit {defW} W default and {maxW} W maximum";
+                var reply = await new OllamaClient(_http, s.OllamaUrl, s.Model).GenerateAsync(
+                    BoostPlanAi.Prompt(game, hw, s), BoostPlanAi.Schema, BoostPlanAi.System, CancellationToken.None);
+                var plan = BoostPlanAi.Parse(reply, BoostPlan.Default.Clamp(s, defW, maxW), s, defW, maxW);
+                _boostProfiles.Put(game, plan);
+                Log($"Boost plan for {game}: +{plan.CoreMhz}/+{plan.MemMhz} MHz, {plan.PowerW} W, {plan.Priority}.");
+            }
+            catch (Exception e) { Log($"Boost plan for {game} not available ({e.Message}); using the default."); }
+            finally { lock (_pendingGames) _pendingGames.Remove(game); Volatile.Write(ref _askBusy, 0); }
+        });
+    }
 
     public bool IsAutostartInstalled() => Autostart.IsInstalled();
 
@@ -203,6 +281,8 @@ public sealed class AppServices : IAppServices
         _guardTimer?.Dispose();
         try { _autoCts?.Cancel(); _autoTask?.Wait(5000); } catch { }
         try { Loop.Stop(); } catch (Exception e) { Log("Loop.Stop failed: " + e.Message); }
+        _boostTimer.Dispose();
+        try { _boost.Stop(); } catch (Exception e) { Log("Boost restore failed: " + e.Message); }
         try { _backend.Dispose(); } catch (Exception e) { Log("Backend dispose failed: " + e.Message); }
         try { File.WriteAllText(_clean, DateTime.UtcNow.ToString("o")); } catch (Exception e) { Log("Clean-exit marker failed: " + e.Message); }
     }
@@ -213,6 +293,7 @@ public sealed class AppServices : IAppServices
         _exiting = true;
         Log($"{what}: {e}");
         try { Loop.Stop(); } catch { }
+        try { _boost.Stop(); } catch { }
         try { _backend.Dispose(); } catch { }
     }
 

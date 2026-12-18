@@ -2,7 +2,7 @@ using LibreHardwareMonitor.Hardware;
 using PcMonitor.Hardware;
 
 // Needs admin + PawnIO driver. Commands: list | backend-read | backend-set <fanId> <pct> | backend-restore [fanId]
-if (args.Length == 0) { Console.WriteLine("usage: HwProbe list | backend-read | backend-set <fanId> <pct> | backend-restore [fanId]"); return 1; }
+if (args.Length == 0) { Console.WriteLine("usage: HwProbe list | boost-status | boost-test | backend-read | backend-set <fanId> <pct> | backend-restore [fanId]"); return 1; }
 
 if (args[0] == "list")
 {
@@ -18,6 +18,42 @@ if (args[0] == "list")
     }
     foreach (var h in c.Hardware) Dump(h, "");
     c.Close();
+    return 0;
+}
+
+if (args[0] is "boost-status" or "boost-test")
+{
+    // Needs admin for boost-test (NVML writes, powercfg). boost-test restores in finally and again via the marker path.
+    var bb = new PcMonitor.Hardware.WindowsBoostBackend(Console.WriteLine);
+    void Gpu(string tag)
+    {
+        var g = bb.ReadGpu();
+        Console.WriteLine(g is null ? $"{tag}: GPU unavailable"
+            : $"{tag}: {g.TempC:0} C, core {g.CoreMhz} MHz (offset {g.CoreOffsetMhz}), mem {g.MemMhz} MHz (offset {g.MemOffsetMhz}), power {g.PowerLimitMw / 1000} W (default {g.DefaultPowerMw / 1000}, max {g.MaxPowerMw / 1000}), plan {bb.GetPowerPlan()}");
+    }
+    if (args[0] == "boost-status")
+    {
+        var st = new PcMonitor.Core.Profiles.ProfileStore(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PcMonitor")).LoadSettings();
+        var procs = bb.Processes();
+        var loaded = new PcMonitor.Core.Llm.OllamaClient(new HttpClient(), st.OllamaUrl, st.Model).IsModelLoadedAsync(CancellationToken.None).GetAwaiter().GetResult();
+        var t = PcMonitor.Core.Boost.WorkloadDetector.Detect(procs, bb.GpuComputePids(), bb.SteamCommonFolders(), loaded);
+        Console.WriteLine($"processes {procs.Count}, gpu compute pids [{string.Join(",", bb.GpuComputePids())}], steam folders [{string.Join("; ", bb.SteamCommonFolders())}], ollama model loaded {loaded}");
+        Console.WriteLine(t is null ? "target: none" : $"target: {t.Kind} {t.Name} pids [{string.Join(",", t.Pids)}]");
+        Gpu("gpu");
+        return 0;
+    }
+    var marker = new PcMonitor.Core.Boost.BoostMarker(bb.GetPowerPlan(), bb.ReadGpu()?.CoreOffsetMhz, bb.ReadGpu()?.MemOffsetMhz, bb.ReadGpu()?.PowerLimitMw);
+    Gpu("before");
+    try
+    {
+        var g = bb.ReadGpu();
+        var plan = PcMonitor.Core.Boost.BoostPlan.Default.Clamp(new PcMonitor.Core.Profiles.Settings(), (g?.DefaultPowerMw ?? 0) / 1000, (g?.MaxPowerMw ?? 0) / 1000);
+        bb.SetPowerPlan(PcMonitor.Core.Boost.BoostPlan.HighPerformanceGuid);
+        if (g is not null) bb.SetGpu(plan.CoreMhz, plan.MemMhz, plan.PowerW * 1000);
+        for (var i = 0; i < 4; i++) { Thread.Sleep(5000); Gpu($"boosted {(i + 1) * 5}s"); }
+    }
+    finally { marker.Restore(bb, Console.WriteLine); }
+    Gpu("after");
     return 0;
 }
 

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using PcMonitor.Core.Boost;
 using PcMonitor.Core.Control;
 using PcMonitor.Hardware;
 
@@ -79,6 +80,17 @@ while (true)
                 }
         }
         catch (Exception e) { Log("Fan enumeration failed: " + e.Message); }
+        // After the fans, and walled off so a failure here can never stop them.
+        try
+        {
+            var markerPath = BoostMarker.PathIn(dir);
+            if (BoostMarker.Load(markerPath) is { } marker)
+            {
+                Log("Boost marker found; restoring GPU and power plan.");
+                if (marker.Restore(new WindowsBoostBackend(Log), Log)) File.Delete(markerPath);
+            }
+        }
+        catch (Exception e) { Log("Boost restore failed: " + e.Message); }
         if (set == 0) { Log("FAILED: no fan could be set to 100%."); Environment.Exit(1); }
         Environment.Exit(0); // no dispose
     }

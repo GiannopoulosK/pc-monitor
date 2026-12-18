@@ -57,16 +57,17 @@ static class Program
         vm.Dashboard.OnTick(snap, new Dictionary<string, double>());
         vm.Settings.GetType(); // touch so settings load before the first render
 
-        void Mode(string m) { svc.ControlMode = m; vm.Dashboard.Refresh(); }
+        void Mode(string m) { svc.ControlMode = m; svc.BoostText = ""; vm.Dashboard.Refresh(); }
         var shots = new (string Name, Action Prep, int H)[]
         {
             ("dashboard", () => vm.Page = "Dashboard", 780),
             ("dashboard-tall", () => vm.Page = "Dashboard", 1000),
+            ("dashboard-boost", () => { vm.Page = "Dashboard"; Mode("Normal"); svc.BoostText = "Boost \u00b7 Cyberpunk 2077 \u00b7 GPU +100/+500 MHz, 212 W"; vm.Dashboard.Refresh(); }, 1000),
             ("dashboard-idle", () => { vm.Page = "Dashboard"; Mode("Idle"); }, 1000),
             ("dashboard-safety", () => { vm.Page = "Dashboard"; Mode("Safety 100%"); }, 1000),
             ("autoconfig-idle", () => { Mode("Normal"); vm.Page = "AutoConfig"; }, 780),
             ("autoconfig-result", () => { vm.Page = "AutoConfig"; vm.AutoConfig.Show(svc.Result); }, 780),
-            ("settings", () => vm.Page = "Settings", 780),
+            ("settings", () => vm.Page = "Settings", 1100),
         };
         var n = 0;
         foreach (var (name, prep, h) in shots)

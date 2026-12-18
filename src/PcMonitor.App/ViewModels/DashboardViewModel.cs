@@ -125,6 +125,7 @@ public sealed class DashboardViewModel : Observable
             && (profile?.Fans.FirstOrDefault(e => e.FanId == f.Id)?.Source ?? DutyPlanner.DefaultSource(f)) == FanSource.Cpu);
         FindingText = Finding.Text(_svc.ControlMode, _svc.RunningDryRun, _cpuC, _gpuC, st.TriggerC, st.ReleaseC, hasCpuFan,
             profile is { Fans.Count: > 0 } && _svc.Fans.Any(f => f.Controllable));
+        if (_svc.BoostText is { Length: > 0 } boost) FindingText += "  |  " + boost;
         Raise(nameof(FindingAlert)); Raise(nameof(DryRun)); Raise(nameof(TriggerC));
     }
 }

@@ -6,6 +6,17 @@ namespace PcMonitor.App.Tests;
 public class ViewModelTests
 {
     [Fact]
+    public void Boost_state_joins_the_finding_line_and_toggles_save()
+    {
+        var svc = new FakeServices { BoostText = "Boost \u00b7 Cyberpunk 2077 \u00b7 GPU +100/+500 MHz, 212 W" };
+        Assert.EndsWith("|  " + svc.BoostText, new DashboardViewModel(svc).FindingText.Replace("  |  ", "|  "));
+        var vm = new SettingsViewModel(svc) { Boost = false, BoostGpuOverclock = false };
+        vm.SaveNow();
+        Assert.False(svc.Saved!.Boost);
+        Assert.False(svc.Saved.BoostGpuOverclock);
+    }
+
+    [Fact]
     public async Task Fan_test_disables_other_tests_and_shows_status()
     {
         var svc = new FakeServices { TestGate = new() };

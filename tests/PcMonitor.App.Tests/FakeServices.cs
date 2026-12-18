@@ -25,6 +25,7 @@ public sealed class FakeServices : IAppServices
     public Profile? Profile { get; set; }
     public IReadOnlyList<FanChannel> Fans { get; set; } = SixFans;
     public IReadOnlyList<string> Diagnostics { get; set; } = [];
+    public string BoostText { get; set; } = "";
     public Settings? Saved;
     public Profile? Applied;
     public AutoConfigResult Result = new(false, null, [], [], "not set");

@@ -18,13 +18,29 @@ public sealed class OllamaClient
         http.Timeout = Timeout.InfiniteTimeSpan;
     }
 
-    public async Task<string> GenerateAsync(string prompt, JsonElement schema, CancellationToken ct)
+    public Task<string> GenerateAsync(string prompt, JsonElement schema, CancellationToken ct) =>
+        GenerateAsync(prompt, schema, PromptBuilder.SystemPrompt, ct);
+
+    /// <summary>True when GET /api/ps lists a loaded model; any failure counts as no.</summary>
+    public async Task<bool> IsModelLoadedAsync(CancellationToken ct)
+    {
+        try
+        {
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            cts.CancelAfter(TimeSpan.FromSeconds(2));
+            using var doc = JsonDocument.Parse(await http.GetStringAsync($"{baseUrl.TrimEnd('/')}/api/ps", cts.Token));
+            return doc.RootElement.TryGetProperty("models", out var m) && m.ValueKind == JsonValueKind.Array && m.GetArrayLength() > 0;
+        }
+        catch { return false; }
+    }
+
+    public async Task<string> GenerateAsync(string prompt, JsonElement schema, string system, CancellationToken ct)
     {
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         cts.CancelAfter(timeout);
         try
         {
-            var body = new { model, system = PromptBuilder.SystemPrompt, prompt, stream = false, format = schema, options = new { temperature = 0.2 } };
+            var body = new { model, system, prompt, stream = false, format = schema, options = new { temperature = 0.2 } };
             using var resp = await http.PostAsJsonAsync($"{baseUrl.TrimEnd('/')}/api/generate", body, cts.Token);
             if (resp.StatusCode == HttpStatusCode.NotFound)
                 throw new OllamaException($"Ollama model {model} not found at {baseUrl} — run `ollama pull {model}`.");
