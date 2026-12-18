@@ -23,7 +23,7 @@ public sealed class FanRowViewModel : Observable
     public bool IsEmpty { get => _empty; private set => Set(ref _empty, value); }
     public void SetRpm(double? rpm)
     {
-        Rpm = Fmt.Rpm(rpm);
+        Rpm = Fmt.Rpm(rpm); RpmValue = rpm;
         if (Controllable || rpm is null) return;
         IsEmpty = !(rpm > 0);
         Control = IsEmpty ? "No fan" : "Fixed speed";
@@ -31,6 +31,9 @@ public sealed class FanRowViewModel : Observable
     public string Source { get => _source; set => Set(ref _source, value); }
     public string Rpm { get => _rpm; set => Set(ref _rpm, value); }
     public string Duty { get => _duty; set => Set(ref _duty, value); }
+    private double? _rpmValue, _dutyValue;
+    public double? RpmValue { get => _rpmValue; private set => Set(ref _rpmValue, value); }
+    public double? DutyValue { get => _dutyValue; set => Set(ref _dutyValue, value); }
 }
 
 public sealed class DashboardViewModel : Observable
@@ -92,6 +95,13 @@ public sealed class DashboardViewModel : Observable
     public string RamLoad { get => _ramLoad; private set => Set(ref _ramLoad, value); }
     /// <summary>Small grey subline under CPU load, e.g. "at 4.30 GHz"; empty when unknown.</summary>
     public string CpuClock { get => _cpuClock; private set => Set(ref _cpuClock, value); }
+    private SensorSnapshot? _last;
+    // Raw numbers for the rings and bars.
+    public double? CpuTempC => _last?.CpuTempC;
+    public double? GpuTempC => _last?.GpuTempC;
+    public double? CpuLoadPct => _last?.CpuLoadPct;
+    public double? GpuLoadPct => _last?.GpuLoadPct;
+    public double? RamLoadPct => _last?.RamLoadPct;
     /// <summary>One line: are the fans keeping things cool, and in what mode.</summary>
     public string FindingText { get => _finding; private set => Set(ref _finding, value); }
     public bool FindingAlert => _svc.ControlMode == "Safety 100%";
@@ -105,13 +115,14 @@ public sealed class DashboardViewModel : Observable
         CpuTemp = Fmt.Temp(s.CpuTempC); GpuTemp = Fmt.Temp(s.GpuTempC);
         CpuLoad = Fmt.Pct(s.CpuLoadPct); GpuLoad = Fmt.Pct(s.GpuLoadPct); RamLoad = Fmt.Pct(s.RamLoadPct);
         CpuClock = s.CpuClockMhz.HasValue ? "at " + Fmt.Clock(s.CpuClockMhz) : "";
-        _cpuC = s.CpuTempC; _gpuC = s.GpuTempC;
+        _cpuC = s.CpuTempC; _gpuC = s.GpuTempC; _last = s;
+        foreach (var n in new[] { nameof(CpuTempC), nameof(GpuTempC), nameof(CpuLoadPct), nameof(GpuLoadPct), nameof(RamLoadPct) }) Raise(n);
         foreach (var row in Fans)
         {
             double? rpm = s.FanRpm.TryGetValue(row.Id, out var r) ? r : null;
             double? duty = duties.TryGetValue(row.Id, out var d) ? d
                 : s.FanDutyPct.TryGetValue(row.Id, out var m) ? m : null;
-            row.SetRpm(rpm); row.Duty = Fmt.Pct(duty);
+            row.SetRpm(rpm); row.Duty = Fmt.Pct(duty); row.DutyValue = duty;
         }
         Chart.Add(DateTime.UtcNow, s.CpuTempC, s.GpuTempC);
         ChartVersion++;

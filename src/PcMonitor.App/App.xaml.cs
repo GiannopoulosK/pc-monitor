@@ -42,7 +42,7 @@ public partial class App : Application
         var vm = new MainViewModel(_svc);
         // Ticked fires under the control loop's lock, so only ever post to the UI thread.
         _svc.Loop.Ticked += (snap, duties) => { var w = _svc.Loop.Warnings; Dispatcher.BeginInvoke(() => vm.Dashboard.OnTick(snap, duties, w)); };
-        _window = new MainWindow(vm) { Icon = TrayIcon.Make() };
+        _window = new MainWindow(vm) { Icon = TrayIcon.Make(64) };
         _window.Closing += (_, a) => { if (!_exiting) { a.Cancel = true; _window.Hide(); } };
 
         _tray = new TaskbarIcon { ToolTipText = "PC Monitor", Icon = TrayIcon.MakeIcon() };

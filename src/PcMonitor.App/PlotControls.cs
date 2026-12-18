@@ -49,8 +49,9 @@ public sealed class TempPlot : WpfPlot
         var (x, cpu, gpu) = w.Series(DateTime.UtcNow);
         if (x.Length > 0)
         {
-            var g = p.Add.Scatter(x, gpu); g.Color = PlotStyle.Grey; g.LineWidth = 1.5f; g.MarkerSize = 0;
-            var c = p.Add.Scatter(x, cpu); c.Color = PlotStyle.Blue; c.LineWidth = 2f; c.MarkerSize = 0;
+            var g = p.Add.Scatter(x, gpu); g.Color = PlotStyle.Grey; g.LineWidth = 2f; g.MarkerSize = 0; g.Smooth = true;
+            var c = p.Add.Scatter(x, cpu); c.Color = PlotStyle.Blue; c.LineWidth = 3f; c.MarkerSize = 0; c.Smooth = true;
+            c.FillY = true; c.FillYValue = 20; c.FillYColor = PlotStyle.Blue.WithAlpha(0.14); // soft area under the CPU line
         }
         var t = p.Add.HorizontalLine(triggerC);
         t.Color = PlotStyle.Ink; t.LineWidth = 1; t.LinePattern = LinePattern.Dashed;

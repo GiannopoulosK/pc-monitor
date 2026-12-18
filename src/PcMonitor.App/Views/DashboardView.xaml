@@ -32,12 +32,27 @@
     </Style>
     <BooleanToVisibilityConverter x:Key="B2V"/>
     <!-- Silent / Standard / Full: the active one (Tag = true) is filled with the accent. -->
-    <Style x:Key="ModeButton" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
-      <Setter Property="Margin" Value="0,0,8,0"/><Setter Property="MinWidth" Value="96"/>
+    <!-- Text-only segment; the sliding highlight behind it shows which one is on. -->
+    <Style x:Key="ModeButton" TargetType="Button">
+      <Setter Property="Foreground" Value="{StaticResource Muted}"/><Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="b" Background="Transparent" CornerRadius="19">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#14FFFFFF"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="Background" Value="#24FFFFFF"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
       <Style.Triggers>
         <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}">
           <DataTrigger.Value><sys:Boolean>True</sys:Boolean></DataTrigger.Value>
-          <Setter Property="Background" Value="{StaticResource Accent}"/><Setter Property="Foreground" Value="{StaticResource OnAccent}"/>
+          <Setter Property="Foreground" Value="{StaticResource OnAccent}"/>
         </DataTrigger>
       </Style.Triggers>
     </Style>
@@ -60,14 +75,21 @@
                 Command="{Binding DataContext.Navigate, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="AutoConfig"/>
       </Grid>
 
-      <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
-        <Button Content="Silent" Style="{StaticResource ModeButton}" Tag="{Binding IsSilent}" Command="{Binding SetMode}" CommandParameter="Silent"
-                ToolTip="Every fan stops until another button is pressed or the CPU or GPU reaches the trigger temperature."/>
-        <Button Content="Standard" Style="{StaticResource ModeButton}" Tag="{Binding IsStandard}" Command="{Binding SetMode}" CommandParameter="Standard"
-                ToolTip="Fans follow the auto-configured profile."/>
-        <Button Content="Full" Style="{StaticResource ModeButton}" Tag="{Binding IsFull}" Command="{Binding SetMode}" CommandParameter="Full"
-                ToolTip="Every fan at 100% until another button is pressed or both CPU and GPU drop below 27 °C."/>
-      </StackPanel>
+      <!-- Silent / Standard / Full: one pill, the mint highlight slides to the active mode (code-behind) -->
+      <Border Background="{StaticResource Raised}" CornerRadius="23" Padding="4" Margin="0,18,0,0" HorizontalAlignment="Left">
+        <Grid Width="342" Height="38">
+          <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+          <Border x:Name="ModeHighlight" Width="114" HorizontalAlignment="Left" CornerRadius="19" Background="{StaticResource Accent}">
+            <Border.RenderTransform><TranslateTransform x:Name="ModeSlide"/></Border.RenderTransform>
+          </Border>
+          <Button Content="Silent" Style="{StaticResource ModeButton}" Tag="{Binding IsSilent}" Command="{Binding SetMode}" CommandParameter="Silent"
+                  ToolTip="Every fan stops until another button is pressed or the CPU or GPU reaches the trigger temperature."/>
+          <Button Grid.Column="1" Content="Standard" Style="{StaticResource ModeButton}" Tag="{Binding IsStandard}" Command="{Binding SetMode}" CommandParameter="Standard"
+                  ToolTip="Fans follow the auto-configured profile."/>
+          <Button Grid.Column="2" Content="Full" Style="{StaticResource ModeButton}" Tag="{Binding IsFull}" Command="{Binding SetMode}" CommandParameter="Full"
+                  ToolTip="Every fan at 100% until another button is pressed or both CPU and GPU drop below 27 °C."/>
+        </Grid>
+      </Border>
 
       <Border Style="{StaticResource Banner}" Visibility="{Binding DryRun, Converter={StaticResource B2V}}">
         <TextBlock Style="{StaticResource Wrap}" Text="Dry run is on. Sensors are read, but fan speeds are only logged, never written."/>
@@ -76,40 +98,44 @@
         <TextBlock Style="{StaticResource Wrap}" Text="{Binding Diagnostics, StringFormat='Hardware warning: {0}'}"/>
       </Border>
 
-      <!-- live now -->
-      <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="0,14">
-        <Grid>
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/>
-            <ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition/>
-          </Grid.ColumnDefinitions>
-          <StackPanel Style="{StaticResource KpiCell}">
-            <TextBlock Text="CPU temperature" Style="{StaticResource MutedText}"/>
-            <TextBlock Text="{Binding CpuTemp}" Style="{StaticResource Kpi}" Margin="0,4,0,0"/>
+      <!-- live now: temperature rings fill toward the trigger, loads as bars -->
+      <Grid Margin="0,12,0,0">
+        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition Width="1.3*"/></Grid.ColumnDefinitions>
+        <Border Style="{StaticResource Card}" Padding="20">
+          <StackPanel Orientation="Horizontal">
+            <Grid Width="104" Height="104">
+              <app:Ring Value="{Binding CpuTempC}" Max="{Binding TriggerC}" Thickness="11"/>
+              <TextBlock Text="{Binding CpuTemp}" Style="{StaticResource KpiSmall}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Grid>
+            <StackPanel VerticalAlignment="Center" Margin="16,0,0,0">
+              <TextBlock Text="CPU" Style="{StaticResource H2}"/>
+              <TextBlock Text="{Binding CpuClock}" Style="{StaticResource Small}"/>
+            </StackPanel>
           </StackPanel>
-          <Border Grid.Column="1" Style="{StaticResource VRule}"/>
-          <StackPanel Grid.Column="2" Style="{StaticResource KpiCell}">
-            <TextBlock Text="GPU temperature" Style="{StaticResource MutedText}"/>
-            <TextBlock Text="{Binding GpuTemp}" Style="{StaticResource Kpi}" Margin="0,4,0,0"/>
+        </Border>
+        <Border Grid.Column="2" Style="{StaticResource Card}" Padding="20">
+          <StackPanel Orientation="Horizontal">
+            <Grid Width="104" Height="104">
+              <app:Ring Value="{Binding GpuTempC}" Max="{Binding TriggerC}" Thickness="11"/>
+              <TextBlock Text="{Binding GpuTemp}" Style="{StaticResource KpiSmall}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Grid>
+            <StackPanel VerticalAlignment="Center" Margin="16,0,0,0">
+              <TextBlock Text="GPU" Style="{StaticResource H2}"/>
+              <TextBlock Text="{Binding TriggerC, StringFormat='full speed at {0:0} °C'}" Style="{StaticResource Small}"/>
+            </StackPanel>
           </StackPanel>
-          <Border Grid.Column="3" Style="{StaticResource VRule}"/>
-          <StackPanel Grid.Column="4" Style="{StaticResource KpiCell}">
-            <TextBlock Text="CPU load" Style="{StaticResource MutedText}"/>
-            <TextBlock Text="{Binding CpuLoad}" Style="{StaticResource KpiSmall}" Margin="0,4,0,0"/>
-            <TextBlock Text="{Binding CpuClock}" Style="{StaticResource Small}"/>
+        </Border>
+        <Border Grid.Column="4" Style="{StaticResource Card}" Padding="22,18">
+          <StackPanel VerticalAlignment="Center">
+            <Grid><TextBlock Text="CPU load" Style="{StaticResource MutedText}"/><TextBlock Text="{Binding CpuLoad}" FontWeight="SemiBold" HorizontalAlignment="Right"/></Grid>
+            <app:Bar Value="{Binding CpuLoadPct}" Height="10" Margin="0,6,0,14"/>
+            <Grid><TextBlock Text="GPU load" Style="{StaticResource MutedText}"/><TextBlock Text="{Binding GpuLoad}" FontWeight="SemiBold" HorizontalAlignment="Right"/></Grid>
+            <app:Bar Value="{Binding GpuLoadPct}" Height="10" Margin="0,6,0,14"/>
+            <Grid><TextBlock Text="RAM" Style="{StaticResource MutedText}"/><TextBlock Text="{Binding RamLoad}" FontWeight="SemiBold" HorizontalAlignment="Right"/></Grid>
+            <app:Bar Value="{Binding RamLoadPct}" Height="10" Margin="0,6,0,0"/>
           </StackPanel>
-          <Border Grid.Column="5" Style="{StaticResource VRule}"/>
-          <StackPanel Grid.Column="6" Style="{StaticResource KpiCell}">
-            <TextBlock Text="GPU load" Style="{StaticResource MutedText}"/>
-            <TextBlock Text="{Binding GpuLoad}" Style="{StaticResource KpiSmall}" Margin="0,4,0,0"/>
-          </StackPanel>
-          <Border Grid.Column="7" Style="{StaticResource VRule}"/>
-          <StackPanel Grid.Column="8" Style="{StaticResource KpiCell}">
-            <TextBlock Text="RAM" Style="{StaticResource MutedText}"/>
-            <TextBlock Text="{Binding RamLoad}" Style="{StaticResource KpiSmall}" Margin="0,4,0,0"/>
-          </StackPanel>
-        </Grid>
-      </Border>
+        </Border>
+      </Grid>
 
       <!-- chart -->
       <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="24,16,24,8">
@@ -125,48 +151,45 @@
               <TextBlock Text="{Binding TriggerC, StringFormat='{}{0:0} °C trigger'}" Style="{StaticResource Small}" Margin="6,0,0,0"/>
             </StackPanel>
           </Grid>
-          <app:TempPlot x:Name="Plot" Height="150" Margin="0,4,0,0"/>
+          <app:TempPlot x:Name="Plot" Height="120" Margin="0,4,0,0"/>
         </StackPanel>
       </Border>
 
       <!-- fans -->
       <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="0,16,0,4">
         <StackPanel>
-          <TextBlock Text="Fans" Style="{StaticResource H2}" Margin="24,0,24,6"/>
-          <Grid Margin="24,0" Height="32">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="2.4*"/><ColumnDefinition Width="1.3*"/><ColumnDefinition Width="2*"/>
-              <ColumnDefinition Width="1*"/><ColumnDefinition Width="0.8*"/><ColumnDefinition Width="1.3*"/><ColumnDefinition Width="0.9*"/>
-            </Grid.ColumnDefinitions>
-            <TextBlock Text="Name" Style="{StaticResource HeadCell}"/>
-            <TextBlock Grid.Column="1" Text="Kind" Style="{StaticResource HeadCell}"/>
-            <TextBlock Grid.Column="2" Text="Follows" Style="{StaticResource HeadCell}"/>
-            <TextBlock Grid.Column="3" Text="Speed" Style="{StaticResource HeadCell}" HorizontalAlignment="Right" Margin="0,0,16,0"/>
-            <TextBlock Grid.Column="4" Text="Duty" Style="{StaticResource HeadCell}" HorizontalAlignment="Right" Margin="0,0,16,0"/>
-            <TextBlock Grid.Column="5" Text="Control" Style="{StaticResource HeadCell}"/>
-          </Grid>
+          <TextBlock Text="Fans" Style="{StaticResource H2}" Margin="24,0,24,8"/>
           <ItemsControl ItemsSource="{Binding Fans}">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <StackPanel>
-                  <Border Style="{StaticResource HRule}" Margin="24,0"/>
-                  <Grid Margin="24,0" Height="44" Style="{StaticResource NoFanRow}">
+                <!-- one bubble per fan: spinning fan, name, speed bar, test -->
+                <Border Background="{StaticResource Raised}" CornerRadius="18" Margin="16,0,16,8" Padding="14,10">
+                  <Grid Style="{StaticResource NoFanRow}">
                     <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="2.4*"/><ColumnDefinition Width="1.3*"/><ColumnDefinition Width="2*"/>
-                      <ColumnDefinition Width="1*"/><ColumnDefinition Width="0.8*"/><ColumnDefinition Width="1.3*"/><ColumnDefinition Width="0.9*"/>
+                      <ColumnDefinition Width="Auto"/><ColumnDefinition Width="2.2*"/><ColumnDefinition Width="2.4*"/>
+                      <ColumnDefinition Width="1.2*"/><ColumnDefinition Width="72"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock Text="{Binding Name}" Style="{StaticResource Cell}" FontWeight="Medium"/>
-                    <TextBlock Grid.Column="1" Text="{Binding Kind}" Style="{StaticResource Cell}"/>
-                    <TextBlock Grid.Column="2" Text="{Binding Source}" Style="{StaticResource Cell}"/>
-                    <TextBlock Grid.Column="3" Text="{Binding Rpm}" Style="{StaticResource Cell}" Typography.NumeralAlignment="Tabular" HorizontalAlignment="Right" Margin="0,0,16,0"/>
-                    <TextBlock Grid.Column="4" Text="{Binding Duty}" Style="{StaticResource Cell}" Typography.NumeralAlignment="Tabular" HorizontalAlignment="Right" Margin="0,0,16,0"/>
-                    <TextBlock Grid.Column="5" Text="{Binding Control}" Style="{StaticResource ControlCell}"/>
-                    <Button Grid.Column="6" Content="Test" Style="{StaticResource SecondaryButton}" Height="28" Padding="12,0" HorizontalAlignment="Left"
+                    <app:FanSpinner Rpm="{Binding RpmValue}" Width="34" Height="34" VerticalAlignment="Center"/>
+                    <StackPanel Grid.Column="1" Margin="14,0,12,0" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="15"/>
+                      <TextBlock Style="{StaticResource Small}">
+                        <Run Text="{Binding Kind, Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding Source, Mode=OneWay}"/>
+                      </TextBlock>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,16,0">
+                      <Grid>
+                        <TextBlock Text="{Binding Rpm}" Style="{StaticResource Cell}"/>
+                        <TextBlock Text="{Binding Duty}" Style="{StaticResource Small}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                      </Grid>
+                      <app:Bar Value="{Binding DutyValue}" Height="8" Margin="0,6,0,0"/>
+                    </StackPanel>
+                    <TextBlock Grid.Column="3" Text="{Binding Control}" Style="{StaticResource ControlCell}" FontSize="13"/>
+                    <Button Grid.Column="4" Content="Test" Style="{StaticResource SecondaryButton}" Height="30" Padding="16,0" Width="72"
                             ToolTip="Spin this fan at 100% for 10 s (other motherboard fans 30%)"
                             Command="{Binding DataContext.TestFan, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding Id}"
                             Visibility="{Binding Controllable, Converter={StaticResource B2V}}"/>
                   </Grid>
-                </StackPanel>
+                </Border>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
