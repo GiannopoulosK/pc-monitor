@@ -54,6 +54,8 @@ public static class Finding
         var text = mode switch
         {
             "Safety 100%" => $"Safety \u00b7 all fans at 100% until both are below {release:0} \u00b0C",
+            "Silent" => $"Silent \u00b7 every fan stopped until the CPU or GPU reaches {trigger:0} \u00b0C",
+            "Full" => $"Full \u00b7 every fan at 100% until both are below {PcMonitor.Core.Control.ControlLoop.FullExitC:0} \u00b0C",
             "Idle" => hasCpuFan ? "Quiet idle \u00b7 case fans stopped, CPU fan at its lowest stable speed"
                                 : "Quiet idle \u00b7 all fans at their lowest stable speed",
             _ => (hasProfile ? "Normal" : "Monitor only") + " \u00b7 " + (hot.Name is null ? "no temperature reading"

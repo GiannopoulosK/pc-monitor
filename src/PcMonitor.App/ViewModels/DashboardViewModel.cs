@@ -47,10 +47,18 @@ public sealed class DashboardViewModel : Observable
         Fans = new ObservableCollection<FanRowViewModel>(svc.Fans.Select(f => new FanRowViewModel(f)));
         Diagnostics = string.Join(" ", svc.Diagnostics);
         TestFan = new RelayCommand(p => _ = TestAsync((string)p!), _ => !Testing);
+        SetMode = new RelayCommand(p => { _svc.FanMode = Enum.Parse<FanMode>((string)p!); Refresh(); });
         Refresh();
     }
 
     public RelayCommand TestFan { get; }
+    public RelayCommand SetMode { get; }
+    private FanMode _mode;
+    /// <summary>The highlighted button; follows the loop when it drops back to Standard by itself.</summary>
+    public FanMode Mode { get => _mode; private set { if (Set(ref _mode, value)) { Raise(nameof(IsSilent)); Raise(nameof(IsStandard)); Raise(nameof(IsFull)); } } }
+    public bool IsSilent => Mode == FanMode.Silent;
+    public bool IsStandard => Mode == FanMode.Standard;
+    public bool IsFull => Mode == FanMode.Full;
     private bool _testing;
     private string _testStatus = "";
     public bool Testing { get => _testing; private set { if (Set(ref _testing, value)) TestFan.Changed(); } }
@@ -119,6 +127,7 @@ public sealed class DashboardViewModel : Observable
     /// <summary>Re-reads settings/profile-dependent text (sources, dry-run banner).</summary>
     public void Refresh()
     {
+        Mode = _svc.FanMode;
         var profile = _svc.Profile;
         var fans = _svc.Fans;
         for (int i = 0; i < fans.Count && i < Fans.Count; i++) // follow the order chosen in Settings

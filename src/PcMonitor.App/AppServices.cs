@@ -91,6 +91,7 @@ public sealed class AppServices : IAppServices
     public Settings Settings => _settings;
     public bool RunningDryRun { get; }
     public string ControlMode => Loop.Mode;
+    public FanMode FanMode { get => Loop.Manual; set { Loop.Manual = value; Log("Fan mode: " + value + "."); } }
     // Names from the current settings, so a rename shows without a restart.
     // shortcut: a removed name falls back to the name the backend got at startup until the next restart.
     public IReadOnlyList<FanChannel> Fans => _backend.Fans

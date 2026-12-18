@@ -189,4 +189,34 @@ public class ControlLoopTests : IDisposable
         Assert.Equal(new[] { ("f", 30.0), ("f", 30.0) }, hw.SetDutyCalls);
         Assert.Contains(log, l => l.Contains("ui boom"));
     }
+
+    [Fact]
+    public void Silent_stops_fans_until_the_trigger_then_returns_to_standard()
+    {
+        var hw = new FakeBackend(new[] { F, Locked }) { Snapshot = Snap(45) };
+        using var loop = Make(hw, Prof());
+        loop.Manual = FanMode.Silent;
+        loop.TickOnce();
+        Assert.Equal(("f", 0.0), hw.SetDutyCalls[^1]);
+        Assert.Equal("Silent", loop.Mode);
+        hw.Snapshot = Snap(65);
+        loop.TickOnce();
+        Assert.Equal(("f", 100.0), hw.SetDutyCalls[^1]);
+        Assert.Equal(FanMode.Standard, loop.Manual);
+    }
+
+    [Fact]
+    public void Full_runs_100_until_both_are_below_27_then_returns_to_standard()
+    {
+        var hw = new FakeBackend(new[] { F }) { Snapshot = Snap(40, 30) };
+        using var loop = Make(hw, Prof());
+        loop.Manual = FanMode.Full;
+        loop.TickOnce();
+        Assert.Equal(("f", 100.0), hw.SetDutyCalls[^1]);
+        Assert.Equal(FanMode.Full, loop.Manual);
+        hw.Snapshot = Snap(26, 25);
+        loop.TickOnce();
+        Assert.Equal(FanMode.Standard, loop.Manual);
+        Assert.Equal("Normal", loop.Mode);
+    }
 }

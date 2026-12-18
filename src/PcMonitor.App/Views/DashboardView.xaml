@@ -1,7 +1,8 @@
 <UserControl x:Class="PcMonitor.App.Views.DashboardView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:app="clr-namespace:PcMonitor.App">
+             xmlns:app="clr-namespace:PcMonitor.App"
+             xmlns:sys="clr-namespace:System;assembly=System.Runtime">
   <UserControl.Resources>
     <ResourceDictionary><ResourceDictionary.MergedDictionaries><ResourceDictionary Source="/PcMonitor;component/Theme.xaml"/></ResourceDictionary.MergedDictionaries>
     <Style x:Key="Cell" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
@@ -30,6 +31,16 @@
       </Style.Triggers>
     </Style>
     <BooleanToVisibilityConverter x:Key="B2V"/>
+    <!-- Silent / Standard / Full: the active one (Tag = true) is filled with the accent. -->
+    <Style x:Key="ModeButton" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+      <Setter Property="Margin" Value="0,0,8,0"/><Setter Property="MinWidth" Value="96"/>
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}">
+          <DataTrigger.Value><sys:Boolean>True</sys:Boolean></DataTrigger.Value>
+          <Setter Property="Background" Value="{StaticResource Accent}"/><Setter Property="Foreground" Value="{StaticResource OnAccent}"/>
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
     <Style x:Key="KpiCell" TargetType="StackPanel">
       <Setter Property="Margin" Value="24,0"/>
     </Style>
@@ -48,6 +59,15 @@
         <Button Grid.Column="1" Content="Auto-configure" Style="{StaticResource PrimaryButton}" VerticalAlignment="Top"
                 Command="{Binding DataContext.Navigate, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="AutoConfig"/>
       </Grid>
+
+      <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+        <Button Content="Silent" Style="{StaticResource ModeButton}" Tag="{Binding IsSilent}" Command="{Binding SetMode}" CommandParameter="Silent"
+                ToolTip="Every fan stops until another button is pressed or the CPU or GPU reaches the trigger temperature."/>
+        <Button Content="Standard" Style="{StaticResource ModeButton}" Tag="{Binding IsStandard}" Command="{Binding SetMode}" CommandParameter="Standard"
+                ToolTip="Fans follow the auto-configured profile."/>
+        <Button Content="Full" Style="{StaticResource ModeButton}" Tag="{Binding IsFull}" Command="{Binding SetMode}" CommandParameter="Full"
+                ToolTip="Every fan at 100% until another button is pressed or both CPU and GPU drop below 27 °C."/>
+      </StackPanel>
 
       <Border Style="{StaticResource Banner}" Visibility="{Binding DryRun, Converter={StaticResource B2V}}">
         <TextBlock Style="{StaticResource Wrap}" Text="Dry run is on. Sensors are read, but fan speeds are only logged, never written."/>

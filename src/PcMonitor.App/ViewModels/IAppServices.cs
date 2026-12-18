@@ -14,6 +14,8 @@ public interface IAppServices
     Profile? Profile { get; }
     /// <summary>The control loop's current mode: "Normal", "Idle" or "Safety 100%".</summary>
     string ControlMode { get; }
+    /// <summary>The dashboard's Silent / Standard / Full choice; the loop may return it to Standard by itself.</summary>
+    PcMonitor.Core.Control.FanMode FanMode { get; set; }
     /// <summary>E.g. "Boost · Cyberpunk 2077 · GPU +100/+500 MHz, 212 W"; empty when no boost is active.</summary>
     string BoostText { get; }
     IReadOnlyList<FanChannel> Fans { get; }
