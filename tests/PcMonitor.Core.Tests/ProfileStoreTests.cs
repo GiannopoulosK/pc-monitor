@@ -45,10 +45,12 @@ public class ProfileStoreTests : IDisposable
     public void Settings_round_trip()
     {
         Store.SaveSettings(new Settings(TriggerC: 70, ReleaseC: 65, Model: "x", DryRun: false,
-            SourceOverrides: new Dictionary<string, FanSource> { ["a"] = FanSource.Gpu }));
+            SourceOverrides: new Dictionary<string, FanSource> { ["a"] = FanSource.Gpu },
+            FanNames: new Dictionary<string, string> { ["a"] = "Front 1" }));
         var s = Store.LoadSettings();
         Assert.Equal(70, s.TriggerC); Assert.Equal("x", s.Model); Assert.False(s.DryRun);
         Assert.Equal(FanSource.Gpu, s.SourceOverrides!["a"]);
+        Assert.Equal("Front 1", s.FanNames!["a"]);
     }
 
     [Theory]

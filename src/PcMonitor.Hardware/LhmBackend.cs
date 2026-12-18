@@ -15,7 +15,7 @@ public sealed class LhmBackend : IHardwareBackend
     public IReadOnlyList<FanChannel> Fans => _fans;
     public IReadOnlyList<string> Diagnostics => _diagnostics;
 
-    public LhmBackend()
+    public LhmBackend(IReadOnlyDictionary<string, string>? fanNames = null)
     {
         _computer = new Computer { IsCpuEnabled = true, IsGpuEnabled = true, IsMotherboardEnabled = true, IsControllerEnabled = true };
         try { _computer.Open(); }
@@ -32,7 +32,7 @@ public sealed class LhmBackend : IHardwareBackend
                     var kind = hw.HardwareType is HardwareType.GpuNvidia or HardwareType.GpuAmd or HardwareType.GpuIntel
                         ? FanKind.Gpu : FanKind.Motherboard;
                     _controls[id] = s;
-                    _fans.Add(new FanChannel(id, s.Name, kind, s.Control != null));
+                    _fans.Add(new FanChannel(id, fanNames is not null && fanNames.TryGetValue(id, out var n) ? n : s.Name, kind, s.Control != null));
                 }
             }
         }

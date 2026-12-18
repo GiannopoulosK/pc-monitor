@@ -104,10 +104,12 @@ public class ViewModelTests
         var svc = new FakeServices();
         var vm = new SettingsViewModel(svc);
         vm.Sources[0].Selected = SettingsViewModel.Choices[2];
+        vm.Sources[0].Name = " Front 1 ";
         vm.TriggerText = "65"; vm.ReleaseText = "62";
         vm.SaveNow();
         Assert.Equal(65, svc.Saved!.TriggerC);
         Assert.Equal(PcMonitor.Core.Control.FanSource.Gpu, svc.Saved.SourceOverrides!["cpu"]);
+        Assert.Equal("Front 1", svc.Saved.FanNames!["cpu"]);
         vm.TriggerText = "10"; svc.Saved = null;
         vm.SaveNow();
         Assert.Null(svc.Saved);

@@ -49,7 +49,7 @@ public sealed class AppServices : IAppServices
         _settings = _store.LoadSettings();
         _profile = _store.Load(_settings.TriggerC);
 
-        var lhm = new LhmBackend();
+        var lhm = new LhmBackend(_settings.FanNames);
         _diagnostics = lhm.Diagnostics;
         _backend = _settings.DryRun ? new DryRunBackend(lhm, DryLog) : lhm;
         RunningDryRun = _settings.DryRun;

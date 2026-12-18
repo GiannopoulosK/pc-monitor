@@ -15,7 +15,9 @@ public sealed class FanSourceRow(string fanId, string name, SourceChoice selecte
 {
     private SourceChoice _selected = selected;
     public string FanId { get; } = fanId;
-    public string Name { get; } = name;
+    private string _name = name;
+    public string Name { get => _name; set => Set(ref _name, value); }
+    public string OriginalName { get; } = name;
     public SourceChoice Selected { get => _selected; set => Set(ref _selected, value); }
 }
 
@@ -83,6 +85,9 @@ public sealed class SettingsViewModel : Observable
         var err = Validate(TriggerText, ReleaseText, Model, OllamaUrl, out var t, out var r);
         StatusIsError = err is not null;
         if (err is not null) { Status = err; return; }
+        var names = Sources.Where(s => !string.IsNullOrWhiteSpace(s.Name) &&
+                (s.Name.Trim() != s.OriginalName || _svc.Settings.FanNames?.ContainsKey(s.FanId) == true))
+            .ToDictionary(s => s.FanId, s => s.Name.Trim());
         var overrides = Sources.Where(s => s.Selected.Value is not null).ToDictionary(s => s.FanId, s => s.Selected.Value!.Value);
         try
         {
@@ -90,10 +95,11 @@ public sealed class SettingsViewModel : Observable
             {
                 TriggerC = t, ReleaseC = r, Model = Model.Trim(), OllamaUrl = OllamaUrl.Trim(), DryRun = DryRun,
                 SourceOverrides = overrides.Count == 0 ? null : overrides,
+                FanNames = names.Count == 0 ? null : names,
             });
             Status = DryRun != _svc.RunningDryRun
                 ? "Saved. The dry-run change takes effect the next time PC Monitor starts."
-                : "Saved.";
+                : "Saved. Fan name changes show after PC Monitor restarts.";
         }
         catch (Exception e) { StatusIsError = true; Status = "Could not save: " + e.Message; }
     }
