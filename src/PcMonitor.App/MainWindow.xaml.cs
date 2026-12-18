@@ -37,7 +37,7 @@ public partial class MainWindow : Window
 
     static bool TrySetAccent(IntPtr h, int state)
     {
-        var a = new Accent { State = state, Flags = 2, Color = unchecked((int)0xB3242110) }; // AABBGGRR = #1E2124 @ 70%
+        var a = new Accent { State = state, Flags = 2, Color = unchecked((int)0xB324211E) }; // AABBGGRR = #1E2124 @ 70%
         var size = Marshal.SizeOf<Accent>();
         var p = Marshal.AllocHGlobal(size);
         try

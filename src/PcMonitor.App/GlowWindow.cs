@@ -25,8 +25,8 @@ public sealed class GlowWindow : Window
         WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent;
         ShowInTaskbar = false; ShowActivated = false; Focusable = false; ResizeMode = ResizeMode.NoResize;
         var grid = new Grid();
-        grid.Children.Add(Ring(1.5, 22, 0.9));
-        grid.Children.Add(Ring(1.5, 40, 0.35)); // wider, fainter halo
+        grid.Children.Add(Ring(1.8, 26.4, 1.0));
+        grid.Children.Add(Ring(1.8, 48, 0.42)); // wider, fainter halo
         Content = grid;
         SourceInitialized += (_, _) =>
         {

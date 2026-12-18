@@ -3,8 +3,8 @@
   <!-- Dark anthracite ground, tone-stepped panels, mint accent. -->
   <Color x:Key="GroundColor">#1E2124</Color>
   <SolidColorBrush x:Key="Ground" Color="#1E2124"/>
-  <SolidColorBrush x:Key="Surface" Color="#BF2A2E33"/>
-  <SolidColorBrush x:Key="Raised" Color="#CC33383E"/>
+  <SolidColorBrush x:Key="Surface" Color="#4D2A2E33"/>
+  <SolidColorBrush x:Key="Raised" Color="#6633383E"/>
   <SolidColorBrush x:Key="RaisedSolid" Color="#33383E"/>
   <SolidColorBrush x:Key="Border" Color="#2A2E33"/>
   <SolidColorBrush x:Key="Rule" Color="#33383E"/>
