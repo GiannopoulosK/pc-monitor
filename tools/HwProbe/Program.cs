@@ -80,6 +80,10 @@ switch (args[0])
         Console.WriteLine("set. Press Enter to restore defaults and exit.");
         Console.ReadLine();
         return 0; // Dispose restores all fans
+    case "autostart" when args.Length == 2: // needs admin
+        PcMonitor.Core.Autostart.Install(args[1]);
+        Console.WriteLine("autostart task installed for " + args[1]);
+        return 0;
     case "autoconfig":
     case "autoconfig-from" when args.Length == 2:
     {

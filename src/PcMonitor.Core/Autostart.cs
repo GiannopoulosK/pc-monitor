@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Security;
 
 namespace PcMonitor.Core;
 
@@ -8,13 +9,29 @@ public static class Autostart
     private const string TaskName = "PcMonitor";
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(15);
 
-    internal static string CreateArgs(string exePath)
+    // XML, not /TR: plain schtasks /Create gives the task a 72 h run limit, so Windows would kill the app after 3 days.
+    internal static string TaskXml(string exePath)
     {
-        // Embedded quotes would break the /TR quoting, so refuse them up front.
+        // Embedded quotes would break the command quoting, so refuse them up front.
         if (exePath.Contains('"'))
             throw new ArgumentException("Executable path must not contain a double quote.", nameof(exePath));
-        return $"/Create /TN \"{TaskName}\" /TR \"\\\"{exePath}\\\" --tray\" /SC ONLOGON /RL HIGHEST /F";
+        return $"""
+            <?xml version="1.0" encoding="UTF-16"?>
+            <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+              <Triggers><LogonTrigger><Enabled>true</Enabled><UserId>{SecurityElement.Escape(Environment.UserDomainName + "\\" + Environment.UserName)}</UserId></LogonTrigger></Triggers>
+              <Principals><Principal id="Author"><LogonType>InteractiveToken</LogonType><RunLevel>HighestAvailable</RunLevel></Principal></Principals>
+              <Settings>
+                <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
+                <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+                <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+                <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
+              </Settings>
+              <Actions Context="Author"><Exec><Command>{SecurityElement.Escape(exePath)}</Command><Arguments>--tray</Arguments></Exec></Actions>
+            </Task>
+            """;
     }
+
+    internal static string CreateArgs(string xmlPath) => $"/Create /TN \"{TaskName}\" /XML \"{xmlPath}\" /F";
 
     internal static string DeleteArgs() => $"/Delete /TN \"{TaskName}\" /F";
 
@@ -22,7 +39,10 @@ public static class Autostart
 
     public static void Install(string exePath)
     {
-        var (exit, stdout, stderr) = Run(CreateArgs(exePath));
+        var xml = Path.Combine(Path.GetTempPath(), "PcMonitor-task.xml");
+        File.WriteAllText(xml, TaskXml(exePath), System.Text.Encoding.Unicode);
+        var (exit, stdout, stderr) = Run(CreateArgs(xml));
+        File.Delete(xml);
         if (exit != 0) throw new InvalidOperationException(Describe("schtasks /Create failed", stdout, stderr));
     }
 
