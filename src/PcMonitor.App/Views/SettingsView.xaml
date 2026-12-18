@@ -92,15 +92,15 @@
       </Border>
       <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="24,8">
         <StackPanel>
-          <TextBlock Text="Fan sources" Style="{StaticResource H2}" Margin="0,12,0,0"/>
-          <TextBlock Text="Name each fan (restart to apply) and pick which temperature it follows. Automatic uses the choice from the last auto-configure." Style="{StaticResource Small}" Margin="0,2,0,8"/>
+          <TextBlock Text="Fan names and sources" Style="{StaticResource H2}" Margin="0,12,0,0"/>
+          <TextBlock Text="Type a fan name in the left box, e.g. Front 1, Rear, CPU fan (save, then restart to apply) and pick which temperature it follows. Automatic uses the choice from the last auto-configure." Style="{StaticResource Small}" Margin="0,2,0,8"/>
           <ItemsControl ItemsSource="{Binding Sources}">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
                 <StackPanel>
                   <Border Style="{StaticResource HRule}"/>
                   <Grid Height="52">
-                    <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Width="200" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                    <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Width="200" HorizontalAlignment="Left" VerticalAlignment="Center" ToolTip="Fan name"/>
                     <ComboBox ItemsSource="{x:Static vm:SettingsViewModel.Choices}" SelectedItem="{Binding Selected}" Width="280" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                   </Grid>
                 </StackPanel>

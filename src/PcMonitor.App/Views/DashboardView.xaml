@@ -120,7 +120,7 @@
           <Grid Margin="24,0" Height="32">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="2.4*"/><ColumnDefinition Width="1.3*"/><ColumnDefinition Width="2*"/>
-              <ColumnDefinition Width="1*"/><ColumnDefinition Width="0.8*"/><ColumnDefinition Width="1.3*"/>
+              <ColumnDefinition Width="1*"/><ColumnDefinition Width="0.8*"/><ColumnDefinition Width="1.3*"/><ColumnDefinition Width="0.9*"/>
             </Grid.ColumnDefinitions>
             <TextBlock Text="Name" Style="{StaticResource HeadCell}"/>
             <TextBlock Grid.Column="1" Text="Kind" Style="{StaticResource HeadCell}"/>
@@ -137,7 +137,7 @@
                   <Grid Margin="24,0" Height="44">
                     <Grid.ColumnDefinitions>
                       <ColumnDefinition Width="2.4*"/><ColumnDefinition Width="1.3*"/><ColumnDefinition Width="2*"/>
-                      <ColumnDefinition Width="1*"/><ColumnDefinition Width="0.8*"/><ColumnDefinition Width="1.3*"/>
+                      <ColumnDefinition Width="1*"/><ColumnDefinition Width="0.8*"/><ColumnDefinition Width="1.3*"/><ColumnDefinition Width="0.9*"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Text="{Binding Name}" Style="{StaticResource Cell}" FontWeight="Medium"/>
                     <TextBlock Grid.Column="1" Text="{Binding Kind}" Style="{StaticResource Cell}"/>
@@ -145,11 +145,17 @@
                     <TextBlock Grid.Column="3" Text="{Binding Rpm}" Style="{StaticResource Cell}" HorizontalAlignment="Right" Margin="0,0,16,0"/>
                     <TextBlock Grid.Column="4" Text="{Binding Duty}" Style="{StaticResource Cell}" HorizontalAlignment="Right" Margin="0,0,16,0"/>
                     <TextBlock Grid.Column="5" Text="{Binding Control}" Style="{StaticResource ControlCell}"/>
+                    <Button Grid.Column="6" Content="Test" Style="{StaticResource SecondaryButton}" Height="28" Padding="12,0" HorizontalAlignment="Left"
+                            ToolTip="Spin this fan at 100% for 10 s (other motherboard fans 30%)"
+                            Command="{Binding DataContext.TestFan, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding Id}"
+                            Visibility="{Binding Controllable, Converter={StaticResource B2V}}"/>
                   </Grid>
                 </StackPanel>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
+          <TextBlock Text="{Binding TestStatus}" Style="{StaticResource Wrap}" Margin="24,8,24,4"
+                     Visibility="{Binding HasTestStatus, Converter={StaticResource B2V}}"/>
           <TextBlock Text="{Binding FanWarnings}" Style="{StaticResource Small}" TextWrapping="Wrap" Margin="24,8,24,4"
                      Visibility="{Binding HasFanWarnings, Converter={StaticResource B2V}}"/>
         </StackPanel>

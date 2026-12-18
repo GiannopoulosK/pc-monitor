@@ -20,4 +20,6 @@ public interface IAppServices
     /// <summary>May throw when schtasks cannot be queried.</summary>
     bool IsAutostartInstalled();
     void SetAutostart(bool on);
+    /// <summary>Manual spin test: this fan at 100% (other motherboard fans at 30%) for a few seconds. Returns the outcome text; never throws for a safety stop.</summary>
+    Task<string> TestFanAsync(string fanId, CancellationToken ct);
 }

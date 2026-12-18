@@ -6,6 +6,23 @@ namespace PcMonitor.App.Tests;
 public class ViewModelTests
 {
     [Fact]
+    public async Task Fan_test_disables_other_tests_and_shows_status()
+    {
+        var svc = new FakeServices { TestGate = new() };
+        var vm = new DashboardViewModel(svc);
+        var run = vm.TestAsync("cpu");
+        Assert.True(vm.Testing);
+        Assert.False(vm.TestFan.CanExecute("sys1"));
+        Assert.Equal("Testing CPU_FAN\u2026", vm.TestStatus);
+        svc.TestGate.SetResult("CPU_FAN test finished.");
+        await run;
+        Assert.False(vm.Testing);
+        Assert.True(vm.TestFan.CanExecute("sys1"));
+        Assert.Equal("CPU_FAN test finished.", vm.TestStatus);
+        Assert.Equal(["cpu"], svc.Tested);
+    }
+
+    [Fact]
     public async Task Failed_run_shows_error_and_cannot_apply()
     {
         var svc = new FakeServices { Result = new(false, null, [], [], "Ollama not reachable.") };

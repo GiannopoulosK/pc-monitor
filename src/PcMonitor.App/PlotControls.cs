@@ -8,17 +8,17 @@ namespace PcMonitor.App;
 
 static class PlotStyle
 {
-    public static readonly ScottPlot.Color Ink = ScottPlot.Color.FromHex("#0A0A0A");
-    public static readonly ScottPlot.Color Blue = ScottPlot.Color.FromHex("#1D5FBF");
-    public static readonly ScottPlot.Color Grey = ScottPlot.Color.FromHex("#8A8A8A");
-    static readonly ScottPlot.Color Muted = ScottPlot.Color.FromHex("#6B6B6B");
+    public static readonly ScottPlot.Color Ink = ScottPlot.Color.FromHex("#E6E9EB");
+    public static readonly ScottPlot.Color Blue = ScottPlot.Color.FromHex("#3DDC97");
+    public static readonly ScottPlot.Color Grey = ScottPlot.Color.FromHex("#9AA3A8");
+    static readonly ScottPlot.Color Muted = ScottPlot.Color.FromHex("#9AA3A8");
 
     public static void Apply(Plot p)
     {
         p.Font.Set("Segoe UI");
-        p.FigureBackground.Color = ScottPlot.Colors.White;
-        p.DataBackground.Color = ScottPlot.Colors.White;
-        p.Grid.MajorLineColor = ScottPlot.Color.FromHex("#EEEEEE");
+        p.FigureBackground.Color = ScottPlot.Color.FromHex("#2A2E33");
+        p.DataBackground.Color = ScottPlot.Color.FromHex("#2A2E33");
+        p.Grid.MajorLineColor = ScottPlot.Color.FromHex("#3A4046");
         p.Grid.XAxisStyle.IsVisible = false;
         p.Axes.Frame(false);
         foreach (var a in new IAxis[] { p.Axes.Left, p.Axes.Bottom })
@@ -27,7 +27,7 @@ static class PlotStyle
             a.TickLabelStyle.FontSize = 12;
             a.Label.ForeColor = Muted;
             a.Label.FontSize = 12;
-            a.MajorTickStyle.Color = ScottPlot.Color.FromHex("#D4D4D4");
+            a.MajorTickStyle.Color = ScottPlot.Color.FromHex("#4A5058");
             a.MinorTickStyle.Length = 0;
         }
         p.Axes.Bottom.Label.OffsetY = 0;
@@ -36,7 +36,7 @@ static class PlotStyle
     public static void Lock(WpfPlot w) => w.UserInputProcessor.Disable();
 }
 
-/// <summary>Last five minutes of CPU (blue) and GPU (grey) temperature with the safety trigger as a dashed line.</summary>
+/// <summary>Last five minutes of CPU (mint) and GPU (grey) temperature with the safety trigger as a dashed line.</summary>
 public sealed class TempPlot : WpfPlot
 {
     public TempPlot() { PlotStyle.Lock(this); PlotStyle.Apply(Plot); }

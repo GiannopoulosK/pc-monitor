@@ -40,6 +40,10 @@ public sealed class FakeServices : IAppServices
         return Task.FromResult(Result);
     }
 
+    public List<string> Tested = [];
+    public TaskCompletionSource<string>? TestGate;
+    public Task<string> TestFanAsync(string fanId, CancellationToken ct) { Tested.Add(fanId); return TestGate?.Task ?? Task.FromResult("done"); }
+
     public bool IsAutostartInstalled() => AutostartReadThrows is null ? Autostart : throw AutostartReadThrows;
     public void SetAutostart(bool on) { if (AutostartWriteThrows is not null) throw AutostartWriteThrows; Autostart = on; }
 

@@ -113,6 +113,54 @@ public sealed class AppServices : IAppServices
         finally { Loop.Resume(); cts.Dispose(); }
     }
 
+    /// <summary>How long a manual fan test holds; settable so it stays short if ever tested.</summary>
+    public TimeSpan TestHold { get; set; } = TimeSpan.FromSeconds(10);
+
+    public async Task<string> TestFanAsync(string fanId, CancellationToken ct)
+    {
+        var fan = _backend.Fans.FirstOrDefault(f => f.Id == fanId && f.Controllable);
+        if (fan is null) return "That fan cannot be controlled.";
+        if (RunningDryRun) { var m = $"[dry-run] would test {fan.Name}"; Log(m); return m; }
+        var trigger = _settings.TriggerC;
+        // Only one writer at a time, as in auto-configure; the loop's own safety takes over after Resume.
+        Loop.Suspend();
+        try
+        {
+            return await Task.Run(async () =>
+            {
+                string? Check()
+                {
+                    var s = _backend.Read();
+                    if (!s.CpuTempC.HasValue || double.IsNaN(s.CpuTempC.Value)) return "Test stopped: the CPU temperature could not be read.";
+                    if (s.CpuTempC >= trigger || s.GpuTempC >= trigger) return $"Test stopped: temperature reached {trigger:0} \u00b0C.";
+                    return null;
+                }
+                try
+                {
+                    var stop = Check();
+                    if (stop is null)
+                    {
+                        if (fan.Kind == FanKind.Motherboard)
+                            foreach (var o in _backend.Fans.Where(f => f.Controllable && f.Kind == FanKind.Motherboard)) _backend.SetDuty(o.Id, 30);
+                        _backend.SetDuty(fan.Id, 100);
+                        Log($"Manual test: {fan.Name} at 100% for {TestHold.TotalSeconds:0} s.");
+                        for (var end = DateTime.UtcNow + TestHold; stop is null && DateTime.UtcNow < end;)
+                        {
+                            await Task.Delay(TimeSpan.FromSeconds(1), ct);
+                            stop = Check();
+                        }
+                    }
+                    if (stop is null) return $"{fan.Name} test finished.";
+                    Log(stop);
+                    return stop;
+                }
+                catch (OperationCanceledException) { return "Test cancelled."; }
+                catch (Exception e) { Log("Manual test failed: " + e.Message); return "Test stopped: " + e.Message; }
+            }).ConfigureAwait(false);
+        }
+        finally { Loop.Resume(); }
+    }
+
     // --- guard process ---
 
     private void LaunchGuard()

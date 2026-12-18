@@ -38,7 +38,26 @@ public sealed class DashboardViewModel : Observable
         Fans = new ObservableCollection<FanRowViewModel>(svc.Fans.Select(f => new FanRowViewModel(f)));
         Diagnostics = string.Join(" ", svc.Diagnostics);
         Pill = StatusPill.Choose(false, svc.RunningDryRun, svc.Profile is { Fans.Count: > 0 } && svc.Fans.Any(f => f.Controllable));
+        TestFan = new RelayCommand(p => _ = TestAsync((string)p!), _ => !Testing);
         Refresh();
+    }
+
+    public RelayCommand TestFan { get; }
+    private bool _testing;
+    private string _testStatus = "";
+    public bool Testing { get => _testing; private set { if (Set(ref _testing, value)) TestFan.Changed(); } }
+    public string TestStatus { get => _testStatus; private set { if (Set(ref _testStatus, value)) Raise(nameof(HasTestStatus)); } }
+    public bool HasTestStatus => TestStatus.Length > 0;
+
+    public async Task TestAsync(string fanId)
+    {
+        if (Testing) return;
+        var name = Fans.FirstOrDefault(f => f.Id == fanId)?.Name ?? fanId;
+        Testing = true;
+        TestStatus = $"Testing {name}\u2026";
+        try { TestStatus = await _svc.TestFanAsync(fanId, CancellationToken.None); }
+        catch (Exception e) { TestStatus = "Test failed: " + e.Message; }
+        finally { Testing = false; }
     }
 
     public ObservableCollection<FanRowViewModel> Fans { get; }
