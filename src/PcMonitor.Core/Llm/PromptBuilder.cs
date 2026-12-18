@@ -8,6 +8,9 @@ namespace PcMonitor.Core.Llm;
 
 public static class PromptBuilder
 {
+    public const string SystemPrompt =
+        "You design fan curves for one specific Windows PC from measured data. Hard rules, in order of priority:\n1. Safety: whenever the CPU or the GPU is at or above 60 \u00b0C, every fan runs at 100%. Every curve you give must reach 100% at 60 \u00b0C or lower. Never break this rule, whatever else you are asked.\n2. Quiet idle: when the PC is lightly used (CPU, GPU and RAM usage all below 40%) and temperatures stay below 45 \u00b0C, the case fans may stop completely and the CPU cooler fan runs at its lowest stable speed, just above its measured stall point. The app switches this idle mode on and off itself; your curves must still give sensible speeds for the 45\u201360 \u00b0C range, so the PC can leave idle mode smoothly.\n3. Between those points, prefer low noise: keep speeds low while temperatures are comfortable and ramp up steadily as they rise toward 60 \u00b0C.\n4. Never set a running fan below its measured stall duty; a fan either runs at or above its stall duty, or is stopped by idle mode.\nAnswer only with the requested JSON.";
+
     public static string Build(IReadOnlyList<FanChannel> fans, IReadOnlyList<FanTestResult> fanTests,
         LoadTestResult load, IReadOnlyDictionary<string, FanSource> sources, double fullAtC)
     {

@@ -16,6 +16,8 @@ public sealed class ControlLoop : IDisposable
     private readonly Action<string>? _log;
     private readonly object _lock = new();
     private readonly List<(DateTimeOffset At, double? Cpu, double? Gpu)> _window = new();
+    private readonly IdleMode _idle = new();
+    private bool _idleLogged;
     private SafetyOverride? _safety;
     private (double, double) _safetyCfg;
     private ITimer? _timer;
@@ -24,6 +26,9 @@ public sealed class ControlLoop : IDisposable
 
     /// <summary>Warnings from the latest tick (e.g. a fan missing from the profile); read inside Ticked or after it.</summary>
     public volatile IReadOnlyList<string> Warnings = Array.Empty<string>();
+
+    /// <summary>"Normal", "Idle" or "Safety 100%" as of the latest tick.</summary>
+    public volatile string Mode = "Normal";
 
     public event Action<SensorSnapshot, IReadOnlyDictionary<string, double>>? Ticked;
 
@@ -105,6 +110,10 @@ public sealed class ControlLoop : IDisposable
 
                 var duties = DutyPlanner.Compute(_profile() ?? Empty, _hw.Fans, cpu, gpu, state, out var warnings);
                 Warnings = warnings;
+                var forced = state.SensorLost || state.CpuHot || state.GpuHot;
+                var idle = _idle.Update(snap, s, now, forced);
+                Mode = forced ? "Safety 100%" : idle ? "Idle" : "Normal";
+                if (idle) duties = IdleMode.Apply(duties, _hw.Fans, _profile() ?? Empty, _log, ref _idleLogged);
                 foreach (var (id, pct) in duties) _hw.SetDuty(id, pct);
 
                 // A stale heartbeat lets the external guard restore BIOS control, which is safe; don't fail the tick.

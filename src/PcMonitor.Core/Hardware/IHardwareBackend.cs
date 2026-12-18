@@ -6,7 +6,7 @@ public record FanChannel(string Id, string Name, FanKind Kind, bool Controllable
 
 public record SensorSnapshot(DateTime At, double? CpuTempC, double? GpuTempC, double? CpuLoadPct,
     double? GpuLoadPct, double? CpuClockMhz, double? GpuClockMhz,
-    IReadOnlyDictionary<string, double?> FanRpm, IReadOnlyDictionary<string, double?> FanDutyPct);
+    IReadOnlyDictionary<string, double?> FanRpm, IReadOnlyDictionary<string, double?> FanDutyPct, double? RamLoadPct = null);
 
 public interface IHardwareBackend : IDisposable
 {

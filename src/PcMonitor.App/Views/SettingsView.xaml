@@ -51,6 +51,15 @@
             </StackPanel>
             <CheckBox IsChecked="{Binding DryRun}" Content="On" HorizontalAlignment="Right" VerticalAlignment="Center" Width="120"/>
           </Grid>
+          <Border Style="{StaticResource HRule}"/>
+          <Grid MinHeight="56">
+            <StackPanel VerticalAlignment="Center" Margin="0,8">
+              <TextBlock Text="Quiet idle"/>
+              <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" TextTrimming="None" MaxWidth="480" HorizontalAlignment="Left"
+                         Text="After a calm minute (CPU, GPU and RAM under 40%, temperatures under 45 °C) case fans stop and the CPU fan runs just above its stall speed. Leaves idle at 40% load or 48 °C. The 100% safety rule always wins."/>
+            </StackPanel>
+            <CheckBox IsChecked="{Binding QuietIdle}" Content="On" HorizontalAlignment="Right" VerticalAlignment="Center" Width="120"/>
+          </Grid>
         </StackPanel>
       </Border>
 

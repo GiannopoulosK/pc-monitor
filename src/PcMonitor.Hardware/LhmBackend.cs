@@ -107,7 +107,7 @@ public sealed class LhmBackend : IHardwareBackend
                 Val(SensorType.Load, "CPU Total"), Val(SensorType.Load, "GPU Core"),
                 Max(SensorType.Clock, "CPU Core", new[] { HardwareType.Cpu }),
                 Max(SensorType.Clock, "GPU Core", gpus),
-                rpm, duty);
+                rpm, duty, Max(SensorType.Load, "Memory", new[] { HardwareType.Memory }));
         }
     }
 

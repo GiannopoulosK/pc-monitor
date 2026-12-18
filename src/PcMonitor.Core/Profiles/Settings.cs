@@ -4,4 +4,5 @@ namespace PcMonitor.Core.Profiles;
 
 public record Settings(double TriggerC = 60, double ReleaseC = 57, string OllamaUrl = "http://localhost:11434",
     string Model = "gemma4:12b", bool DryRun = true, IReadOnlyDictionary<string, FanSource>? SourceOverrides = null,
-    IReadOnlyDictionary<string, string>? FanNames = null);
+    IReadOnlyDictionary<string, string>? FanNames = null,
+    bool QuietIdle = true, double IdleLoadPct = 40, double IdleTempC = 45, double IdleExitTempC = 48, int IdleHoldSeconds = 60);
