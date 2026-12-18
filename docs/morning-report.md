@@ -20,7 +20,7 @@ The tray menu itself was not clicked (Windows 11 hides tray icons from automatio
 ## Phase 2: boost (prototype)
 
 - LLM: Ollama, llama-server, or a GPU process started from Claude or Antigravity. Boosts only while the GPU is over 30% busy. Ollama keeps gemma4 loaded forever, so "model loaded" alone is not enough.
-- Game: any process under `steamapps\common\<Game>`. Games win over LLMs. Tested live at 04:25 with Splendor, started through Steam: High-performance plan and 212 W while it ran, Balanced and 170 W within 45 s after it closed. Also tested with a fake game. Gemma then wrote a per-game plan to `boost-profiles.json`.
+- Game: any process under `steamapps\common\<Game>`. Games win over LLMs. Tested live at 04:25 with Splendor, started through Steam: High-performance plan, 212 W and the driver reading +100 MHz core / +400 MHz memory (Gemma's plan for it) while it ran; Balanced, 170 W and 0/0 within 45 s after it closed. Also tested with a fake game. Gemma then wrote a per-game plan to `boost-profiles.json`.
 - Boost = High-performance plan, process priority, GPU +100 MHz core / +500 MHz memory, 212 W. GPU offsets go off at 75 °C. Everything is restored on exit, crash, freeze or app start. Checked on the real RTX 3060.
 
 ## Not done or not checked
