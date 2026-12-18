@@ -26,9 +26,9 @@ The tray menu itself was not clicked (Windows 11 hides tray icons from automatio
 ## Not done or not checked
 
 - Fan names are still "Fan #1…" (Settings → names). Headers 3 and 4 have no fan, so they read 0 rpm at 100%.
-- No real game tested, only the fake one.
+- No real game tested, only the fake one. A launch of Moon Sweepers through Steam stopped at Steam's launch-option dialog, which needs you, so I closed Steam again. Game detection only needs the game's process under `steamapps\common`, the same rule the fake game passed.
 - If the guard undoes a boost, the app still shows it as boosted until that workload ends.
-- Your own GPU jobs (ffmpeg, wallpaper-machine, python) push the GPU to 100% in bursts. That is why it hits 60 °C.
+- GPU load: `C:\dev\wallpaper machine\...\wallpaper-machine.exe` is the steady user (about 13% at 04:21, per-process GPU counters). Together with the ffmpeg job it is the likely cause of the 100% bursts that hit 60 °C.
 
 ## Admin runner
 
