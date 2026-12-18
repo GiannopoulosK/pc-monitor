@@ -84,6 +84,19 @@ public sealed class SettingsViewModel : Observable
         return null;
     }
 
+    /// <summary>Drag-to-reorder: slides a row while dragging; <see cref="SaveOrder"/> runs on drop.</summary>
+    public void MoveFan(FanSourceRow row, FanSourceRow over)
+    {
+        int from = Sources.IndexOf(row), to = Sources.IndexOf(over);
+        if (from >= 0 && to >= 0 && from != to) Sources.Move(from, to);
+    }
+
+    public void SaveOrder()
+    {
+        try { _svc.SaveSettings(_svc.Settings with { FanOrder = Sources.Select(s => s.FanId).ToList() }); StatusIsError = false; Status = "Order saved."; }
+        catch (Exception e) { StatusIsError = true; Status = "Could not save the order: " + e.Message; }
+    }
+
     public void SaveNow()
     {
         var err = Validate(TriggerText, ReleaseText, Model, OllamaUrl, out var t, out var r);
@@ -100,6 +113,7 @@ public sealed class SettingsViewModel : Observable
                 TriggerC = t, ReleaseC = r, Model = Model.Trim(), OllamaUrl = OllamaUrl.Trim(), DryRun = DryRun, QuietIdle = QuietIdle, Boost = Boost, BoostGpuOverclock = BoostGpuOverclock,
                 SourceOverrides = overrides.Count == 0 ? null : overrides,
                 FanNames = names.Count == 0 ? null : names,
+                FanOrder = Sources.Select(s => s.FanId).ToList(),
             });
             Status = DryRun != _svc.RunningDryRun
                 ? "Saved. The dry-run change takes effect the next time PC Monitor starts."

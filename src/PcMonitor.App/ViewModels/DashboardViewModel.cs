@@ -110,11 +110,23 @@ public sealed class DashboardViewModel : Observable
         Refresh();
     }
 
+    private int IndexOfRow(string id, int from)
+    {
+        for (int k = from; k < Fans.Count; k++) if (Fans[k].Id == id) return k;
+        return -1;
+    }
+
     /// <summary>Re-reads settings/profile-dependent text (sources, dry-run banner).</summary>
     public void Refresh()
     {
         var profile = _svc.Profile;
-        foreach (var (row, fan) in Fans.Zip(_svc.Fans))
+        var fans = _svc.Fans;
+        for (int i = 0; i < fans.Count && i < Fans.Count; i++) // follow the order chosen in Settings
+        {
+            var j = IndexOfRow(fans[i].Id, i);
+            if (j > i) Fans.Move(j, i);
+        }
+        foreach (var (row, fan) in Fans.Zip(fans))
         {
             row.Name = fan.Name;
             var entry = profile?.Fans.FirstOrDefault(e => e.FanId == fan.Id);

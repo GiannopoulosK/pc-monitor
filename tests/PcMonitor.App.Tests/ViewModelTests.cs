@@ -168,4 +168,27 @@ public class ViewModelTests
         vm.Refresh();
         Assert.Equal("Front 1", vm.Fans[0].Name);
     }
+
+    [Fact]
+    public void Dashboard_follows_a_new_fan_order()
+    {
+        var svc = new FakeServices();
+        var vm = new DashboardViewModel(svc);
+        svc.Fans = svc.Fans.Reverse().ToArray();
+        vm.Refresh();
+        Assert.Equal(svc.Fans.Select(f => f.Id), vm.Fans.Select(r => r.Id));
+        Assert.Equal(svc.Fans.Select(f => f.Name), vm.Fans.Select(r => r.Name));
+    }
+
+    [Fact]
+    public void Dragging_a_fan_saves_the_new_order()
+    {
+        var svc = new FakeServices();
+        var vm = new SettingsViewModel(svc);
+        var first = vm.Sources[0];
+        vm.MoveFan(first, vm.Sources[^1]);
+        vm.SaveOrder();
+        Assert.Equal(first.FanId, svc.Saved!.FanOrder![^1]);
+        Assert.Equal(vm.Sources.Count, svc.Saved.FanOrder.Count);
+    }
 }

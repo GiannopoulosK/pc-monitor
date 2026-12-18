@@ -125,14 +125,16 @@
       <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="24,8">
         <StackPanel>
           <TextBlock Text="Fan names and sources" Style="{StaticResource H2}" Margin="0,12,0,0"/>
-          <TextBlock Text="Type a fan name in the left box, e.g. Front 1, Rear, CPU fan, and pick which temperature it follows. Automatic uses the choice from the last auto-configure." Style="{StaticResource Small}" Margin="0,2,0,8"/>
+          <TextBlock Text="Type a fan name in the left box, e.g. Front 1, Rear, CPU fan, and pick which temperature it follows. Drag a row by its grip to change the order. Automatic uses the choice from the last auto-configure." Style="{StaticResource Small}" Margin="0,2,0,8"/>
           <ItemsControl ItemsSource="{Binding Sources}">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <StackPanel>
+                <StackPanel AllowDrop="True" Background="Transparent" DragOver="Row_DragOver" Drop="Row_Drop">
                   <Border Style="{StaticResource HRule}"/>
                   <Grid Height="52">
-                    <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Width="200" HorizontalAlignment="Left" VerticalAlignment="Center" ToolTip="Fan name"/>
+                    <TextBlock Text="&#x2261;" FontSize="20" Cursor="SizeNS" ToolTip="Drag to reorder" Width="24" HorizontalAlignment="Left" VerticalAlignment="Center"
+                               Background="Transparent" MouseMove="Grip_MouseMove"/>
+                    <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Width="200" Margin="32,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" ToolTip="Fan name"/>
                     <ComboBox ItemsSource="{x:Static vm:SettingsViewModel.Choices}" SelectedItem="{Binding Selected}" Width="280" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                   </Grid>
                 </StackPanel>

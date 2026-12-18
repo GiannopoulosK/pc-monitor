@@ -94,7 +94,8 @@ public sealed class AppServices : IAppServices
     // Names from the current settings, so a rename shows without a restart.
     // shortcut: a removed name falls back to the name the backend got at startup until the next restart.
     public IReadOnlyList<FanChannel> Fans => _backend.Fans
-        .Select(f => _settings.FanNames?.TryGetValue(f.Id, out var n) == true ? f with { Name = n } : f).ToList();
+        .Select(f => _settings.FanNames?.TryGetValue(f.Id, out var n) == true ? f with { Name = n } : f)
+        .OrderBy(f => _settings.FanOrder is { } o && o.Contains(f.Id) ? o.ToList().IndexOf(f.Id) : int.MaxValue).ToList(); // the user's order, others after
     public IReadOnlyList<string> Diagnostics => _diagnostics;
 
     public Profile? Profile
