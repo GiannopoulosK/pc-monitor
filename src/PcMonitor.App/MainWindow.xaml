@@ -4,7 +4,7 @@
         xmlns:vm="clr-namespace:PcMonitor.App.ViewModels"
         xmlns:v="clr-namespace:PcMonitor.App.Views"
         Title="PC Monitor" Width="1280" Height="800" MinWidth="960" MinHeight="600"
-        Background="{DynamicResource Ground}" FontFamily="{DynamicResource UiFont}" FontSize="14"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent" FontFamily="{DynamicResource UiFont}" FontSize="14"
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal">
   <Window.Resources>
     <ResourceDictionary>
@@ -12,11 +12,34 @@
       <DataTemplate DataType="{x:Type vm:DashboardViewModel}"><v:DashboardView/></DataTemplate>
       <DataTemplate DataType="{x:Type vm:AutoConfigViewModel}"><v:AutoConfigView/></DataTemplate>
       <DataTemplate DataType="{x:Type vm:SettingsViewModel}"><v:SettingsView/></DataTemplate>
+    <Style x:Key="CaptionButton" TargetType="Button">
+      <Setter Property="Width" Value="44"/><Setter Property="Height" Value="30"/><Setter Property="Foreground" Value="{StaticResource Text}"/>
+      <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Border x:Name="b" Background="Transparent" CornerRadius="4"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+        <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{StaticResource SecondaryHover}"/></Trigger></ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
     </ResourceDictionary>
   </Window.Resources>
-  <Grid>
+  <WindowChrome.WindowChrome>
+    <WindowChrome CaptionHeight="36" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
+  </WindowChrome.WindowChrome>
+  <Border x:Name="Frame" Margin="14" CornerRadius="10" Background="#401E2124" BorderBrush="#993DDC97" BorderThickness="1">
+   <Border.Effect><DropShadowEffect Color="#3DDC97" ShadowDepth="0" BlurRadius="22" Opacity="0.6"/></Border.Effect>
+   <Grid>
+    <Grid.RowDefinitions><RowDefinition Height="36"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+    <DockPanel Background="Transparent">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0">
+        <Button Style="{StaticResource CaptionButton}" Content="&#xE921;" FontFamily="Segoe MDL2 Assets" FontSize="10" Click="Min_Click"/>
+        <Button x:Name="MaxBtn" Style="{StaticResource CaptionButton}" Content="&#xE922;" FontFamily="Segoe MDL2 Assets" FontSize="10" Click="Max_Click"/>
+        <Button x:Name="CloseBtn" Style="{StaticResource CaptionButton}" Content="&#xE8BB;" FontFamily="Segoe MDL2 Assets" FontSize="10" Click="Close_Click"/>
+      </StackPanel>
+      <TextBlock Text="PC Monitor" Style="{StaticResource Small}" VerticalAlignment="Center" Margin="16,0,0,0"/>
+    </DockPanel>
+   <Grid Grid.Row="1">
     <Grid.ColumnDefinitions><ColumnDefinition Width="240"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-    <DockPanel Margin="16,32,16,20">
+    <DockPanel Margin="16,8,16,20">
       <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource MutedWrap}" FontSize="12" Margin="12,0"
                  Text="Closing the window keeps PC Monitor running in the tray. Use Exit in the tray menu to quit."/>
       <StackPanel>
@@ -28,5 +51,7 @@
       </StackPanel>
     </DockPanel>
     <ContentControl Grid.Column="1" Content="{Binding Current}"/>
-  </Grid>
+   </Grid>
+   </Grid>
+  </Border>
 </Window>

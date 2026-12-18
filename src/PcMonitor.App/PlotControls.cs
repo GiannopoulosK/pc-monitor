@@ -16,8 +16,8 @@ static class PlotStyle
     public static void Apply(Plot p)
     {
         p.Font.Set("Segoe UI");
-        p.FigureBackground.Color = ScottPlot.Color.FromHex("#2A2E33");
-        p.DataBackground.Color = ScottPlot.Color.FromHex("#2A2E33");
+        p.FigureBackground.Color = ScottPlot.Colors.Transparent;
+        p.DataBackground.Color = ScottPlot.Colors.Transparent;
         p.Grid.MajorLineColor = ScottPlot.Color.FromHex("#3A4046");
         p.Grid.XAxisStyle.IsVisible = false;
         p.Axes.Frame(false);

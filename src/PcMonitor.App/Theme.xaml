@@ -3,8 +3,9 @@
   <!-- Dark anthracite ground, tone-stepped panels, mint accent. -->
   <Color x:Key="GroundColor">#1E2124</Color>
   <SolidColorBrush x:Key="Ground" Color="#1E2124"/>
-  <SolidColorBrush x:Key="Surface" Color="#2A2E33"/>
-  <SolidColorBrush x:Key="Raised" Color="#33383E"/>
+  <SolidColorBrush x:Key="Surface" Color="#BF2A2E33"/>
+  <SolidColorBrush x:Key="Raised" Color="#CC33383E"/>
+  <SolidColorBrush x:Key="RaisedSolid" Color="#33383E"/>
   <SolidColorBrush x:Key="Border" Color="#2A2E33"/>
   <SolidColorBrush x:Key="Rule" Color="#33383E"/>
   <SolidColorBrush x:Key="Control" Color="#4A5058"/>
@@ -172,7 +173,7 @@
             <ContentPresenter IsHitTestVisible="False" Margin="10,0,30,0" VerticalAlignment="Center" HorizontalAlignment="Left"
                               Content="{TemplateBinding SelectionBoxItem}"/>
             <Popup IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" Focusable="False" PopupAnimation="None">
-              <Border Background="{StaticResource Raised}" BorderBrush="{StaticResource Control}" BorderThickness="1" CornerRadius="{StaticResource RadiusControl}"
+              <Border Background="{StaticResource RaisedSolid}" BorderBrush="{StaticResource Control}" BorderThickness="1" CornerRadius="{StaticResource RadiusControl}"
                       MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}" Margin="0,4,0,0" Padding="4">
                 <ItemsPresenter/>
               </Border>
@@ -226,7 +227,7 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="ToolTip">
-          <Border Background="{StaticResource Raised}" BorderBrush="{StaticResource Control}" BorderThickness="1" CornerRadius="4" Padding="8,4">
+          <Border Background="{StaticResource RaisedSolid}" BorderBrush="{StaticResource Control}" BorderThickness="1" CornerRadius="4" Padding="8,4">
             <ContentPresenter/>
           </Border>
         </ControlTemplate>
