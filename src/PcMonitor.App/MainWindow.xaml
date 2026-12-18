@@ -25,7 +25,7 @@
   <WindowChrome.WindowChrome>
     <WindowChrome CaptionHeight="36" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
   </WindowChrome.WindowChrome>
-  <Border x:Name="Frame" Background="Transparent">
+  <Border x:Name="Frame" Background="#01000000"> <!-- fully transparent pixels let clicks fall through a layered window; alpha 1 keeps drag and clicks on empty space -->
    <Grid>
     <Grid.RowDefinitions><RowDefinition Height="36"/><RowDefinition Height="*"/></Grid.RowDefinitions>
     <DockPanel Background="Transparent">
