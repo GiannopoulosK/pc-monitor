@@ -84,11 +84,26 @@ public sealed partial class WindowsBoostBackend(Action<string>? log = null) : IB
         using var p = Process.Start(new ProcessStartInfo("powercfg", args) { RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true })!;
         var o = p.StandardOutput.ReadToEnd();
         if (!p.WaitForExit(5000)) { try { p.Kill(); } catch { } throw new TimeoutException("powercfg timed out"); }
+        if (p.ExitCode != 0) throw new InvalidOperationException($"powercfg {args} failed ({o.Trim()})");
         return o;
     }
 
     public string? GetPowerPlan() => PowerPlanText.Parse(Powercfg("/getactivescheme"));
     public void SetPowerPlan(string guid) => Powercfg("/setactive " + guid);
+
+    // Undocumented but stable powrprof calls behind the Settings "Power mode" slider (Windows 10 1709+).
+    [DllImport("powrprof.dll")] static extern uint PowerGetEffectiveOverlayScheme(out Guid mode);
+    [DllImport("powrprof.dll")] static extern uint PowerSetActiveOverlayScheme(Guid mode);
+    public string? GetPowerMode()
+    {
+        try { return PowerGetEffectiveOverlayScheme(out var g) == 0 ? g.ToString() : null; }
+        catch (Exception) { return null; } // entry point missing on old Windows
+    }
+    public void SetPowerMode(string guid)
+    {
+        var rc = PowerSetActiveOverlayScheme(Guid.Parse(guid));
+        if (rc != 0) throw new InvalidOperationException($"PowerSetActiveOverlayScheme returned {rc}");
+    }
 
     // --- processes ---
 
@@ -169,6 +184,8 @@ public sealed class DryRunBoostBackend(IBoostBackend inner, Action<string> log) 
     public void SetGpu(int c, int m, int p) => log($"[dry-run] SetGpu core +{c} mem +{m} power {p / 1000} W");
     public string? GetPowerPlan() => inner.GetPowerPlan();
     public void SetPowerPlan(string guid) => log("[dry-run] SetPowerPlan " + guid);
+    public string? GetPowerMode() => inner.GetPowerMode();
+    public void SetPowerMode(string guid) => log("[dry-run] SetPowerMode " + guid);
     public ProcessPriorityClass? SetPriority(int pid, ProcessPriorityClass cls) { log($"[dry-run] SetPriority {pid} {cls}"); return ProcessPriorityClass.Normal; }
     public IReadOnlyList<ProcInfo> Processes() => inner.Processes();
     public IReadOnlySet<int> GpuComputePids() => inner.GpuComputePids();

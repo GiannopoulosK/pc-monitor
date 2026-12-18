@@ -59,9 +59,17 @@ public sealed class BoostController(IBoostBackend hw, string markerPath, Func<Se
         {
             var gpu = hw.ReadGpu();
             var plan = (planFor(t) ?? BoostPlan.Default).Clamp(s, (gpu?.DefaultPowerMw ?? 0) / 1000, (gpu?.MaxPowerMw ?? 0) / 1000);
-            _marker = new BoostMarker(hw.GetPowerPlan(), gpu?.CoreOffsetMhz, gpu?.MemOffsetMhz, gpu?.PowerLimitMw);
+            _marker = new BoostMarker(hw.GetPowerPlan(), gpu?.CoreOffsetMhz, gpu?.MemOffsetMhz, gpu?.PowerLimitMw, hw.GetPowerMode());
             _marker.Save(markerPath); // before the first change
-            if (plan.HighPlan && s.BoostCpu) hw.SetPowerPlan(BoostPlan.HighPerformanceGuid);
+            if (plan.HighPlan && s.BoostCpu)
+            {
+                try { hw.SetPowerPlan(BoostPlan.HighPerformanceGuid); }
+                catch (Exception e)
+                {
+                    log?.Invoke("Boost: no High performance plan (" + e.Message + "); using power mode Best performance.");
+                    hw.SetPowerMode(BoostPlan.BestPerformanceModeGuid);
+                }
+            }
             foreach (var pid in t.Pids)
                 if (hw.SetPriority(pid, plan.Priority) is { } prev) _prio.Add((pid, prev));
             var gpuOn = s.BoostGpuOverclock && gpu is not null && gpu.TempC < s.BoostGpuTempLimitC && plan.PowerW > 0;

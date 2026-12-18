@@ -89,6 +89,20 @@ public class BoostControllerTests : IDisposable
     }
 
     [Fact]
+    public void Laptop_without_high_plan_uses_best_performance_mode_and_puts_it_back()
+    {
+        _hw.HasHighPlan = false;
+        var c = Make();
+        c.Tick(Game, false, At(0)); c.Tick(Game, false, At(5));
+        Assert.NotNull(c.Active);
+        Assert.Equal(BoostPlan.BestPerformanceModeGuid, _hw.Mode);
+        Assert.Contains("prio 42 AboveNormal", _hw.Calls);
+        c.Tick(null, false, At(6)); c.Tick(null, false, At(40));
+        Assert.Null(c.Active);
+        Assert.Equal("00000000-0000-0000-0000-000000000000", _hw.Mode);
+    }
+
+    [Fact]
     public void Cpu_boost_off_keeps_the_power_plan()
     {
         _s = new Settings(BoostCpu: false);

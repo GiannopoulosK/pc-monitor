@@ -21,7 +21,11 @@ public interface IBoostBackend
     GpuState? ReadGpu();
     void SetGpu(int coreOffsetMhz, int memOffsetMhz, int powerLimitMw);
     string? GetPowerPlan();
+    /// <summary>Throws when the plan does not exist (many laptops only have Balanced).</summary>
     void SetPowerPlan(string guid);
+    /// <summary>The Windows "Power mode" (overlay) on top of the plan; null when unavailable.</summary>
+    string? GetPowerMode();
+    void SetPowerMode(string guid);
     /// <summary>Returns the previous class, or null when the process is gone or refuses.</summary>
     ProcessPriorityClass? SetPriority(int pid, ProcessPriorityClass cls);
     IReadOnlyList<ProcInfo> Processes();
@@ -34,6 +38,8 @@ public interface IBoostBackend
 public record BoostPlan(bool HighPlan, ProcessPriorityClass Priority, int PowerW, int CoreMhz, int MemMhz)
 {
     public const string HighPerformanceGuid = "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c";
+    /// <summary>Power mode "Best performance", the laptop fallback when there is no High performance plan.</summary>
+    public const string BestPerformanceModeGuid = "ded574b5-45a0-4f42-8737-46345c09c238";
     public static readonly BoostPlan Default = new(true, ProcessPriorityClass.AboveNormal, 0, int.MaxValue, int.MaxValue);
 
     /// <summary>Offsets limited to the settings maxima, power to [default, max] of the card (0/0 when unknown).</summary>
@@ -47,7 +53,7 @@ public record BoostPlan(bool HighPlan, ProcessPriorityClass Priority, int PowerW
 }
 
 /// <summary>The originals, written before the first change so any later exit path can put them back.</summary>
-public record BoostMarker(string? PowerPlan, int? CoreOffsetMhz, int? MemOffsetMhz, int? PowerLimitMw)
+public record BoostMarker(string? PowerPlan, int? CoreOffsetMhz, int? MemOffsetMhz, int? PowerLimitMw, string? PowerMode = null)
 {
     public const string FileName = "boost-active.json";
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
@@ -68,6 +74,8 @@ public record BoostMarker(string? PowerPlan, int? CoreOffsetMhz, int? MemOffsetM
         var ok = true;
         try { if (PowerPlan is { } g && !string.Equals(hw.GetPowerPlan(), g, StringComparison.OrdinalIgnoreCase)) hw.SetPowerPlan(g); }
         catch (Exception e) { ok = false; log?.Invoke("Boost restore: power plan failed: " + e.Message); }
+        try { if (PowerMode is { } m0 && !string.Equals(hw.GetPowerMode(), m0, StringComparison.OrdinalIgnoreCase)) hw.SetPowerMode(m0); }
+        catch (Exception e) { ok = false; log?.Invoke("Boost restore: power mode failed: " + e.Message); }
         try { if (CoreOffsetMhz is { } c && MemOffsetMhz is { } m && PowerLimitMw is { } p) hw.SetGpu(c, m, p); }
         catch (Exception e) { ok = false; log?.Invoke("Boost restore: GPU failed: " + e.Message); }
         return ok;
