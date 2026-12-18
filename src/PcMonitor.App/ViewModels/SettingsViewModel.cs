@@ -21,6 +21,16 @@ public sealed class FanSourceRow(string fanId, string name, SourceChoice selecte
     public SourceChoice Selected { get => _selected; set => Set(ref _selected, value); }
 }
 
+/// <summary>One fan in "Fans on the dashboard": shown or hidden (saved at once) and testable.</summary>
+public sealed class FanShowRow(string id, string name, bool controllable, bool shown, Action<FanShowRow> saved) : Observable
+{
+    private bool _shown = shown;
+    public string Id { get; } = id;
+    public string Name { get; } = name;
+    public bool Controllable { get; } = controllable;
+    public bool Shown { get => _shown; set { if (Set(ref _shown, value)) saved(this); } }
+}
+
 public sealed class SettingsViewModel : Observable
 {
     public static readonly IReadOnlyList<SourceChoice> Choices =
@@ -45,6 +55,9 @@ public sealed class SettingsViewModel : Observable
             FanSource? ov = s.SourceOverrides is not null && s.SourceOverrides.TryGetValue(f.Id, out var v) ? v : null;
             Sources.Add(new FanSourceRow(f.Id, f.Name, Choices.First(c => c.Value == ov)));
         }
+        foreach (var f in svc.Fans)
+            Shown.Add(new FanShowRow(f.Id, f.Name, f.Controllable, s.HiddenFans?.Contains(f.Id) != true, _ => SaveShown()));
+        TestFan = new RelayCommand(p => _ = TestAsync((string)p!), _ => !Testing);
         Save = new RelayCommand(_ => SaveNow());
         ToggleAutostart = new RelayCommand(_ => SetAutostart(!_autostartOn), _ => _autostartKnown);
         RefreshAutostart();
@@ -54,6 +67,31 @@ public sealed class SettingsViewModel : Observable
 
     public ObservableCollection<FanSourceRow> Sources { get; } = new();
     public RelayCommand Save { get; }
+    public ObservableCollection<FanShowRow> Shown { get; } = new();
+    public RelayCommand TestFan { get; }
+    private bool _testing;
+    private string _testStatus = "";
+    public bool Testing { get => _testing; private set { if (Set(ref _testing, value)) TestFan.Changed(); } }
+    public string TestStatus { get => _testStatus; private set { if (Set(ref _testStatus, value)) Raise(nameof(HasTestStatus)); } }
+    public bool HasTestStatus => TestStatus.Length > 0;
+
+    public async Task TestAsync(string fanId)
+    {
+        if (Testing) return;
+        var name = Shown.FirstOrDefault(f => f.Id == fanId)?.Name ?? fanId;
+        Testing = true;
+        TestStatus = $"Testing {name}\u2026";
+        try { TestStatus = await _svc.TestFanAsync(fanId, CancellationToken.None); }
+        catch (Exception e) { TestStatus = "Test failed: " + e.Message; }
+        finally { Testing = false; }
+    }
+
+    private void SaveShown()
+    {
+        var hidden = Shown.Where(r => !r.Shown).Select(r => r.Id).ToList();
+        try { _svc.SaveSettings(_svc.Settings with { HiddenFans = hidden.Count == 0 ? null : hidden }); StatusIsError = false; Status = "Saved."; }
+        catch (Exception e) { StatusIsError = true; Status = "Could not save: " + e.Message; }
+    }
     public RelayCommand ToggleAutostart { get; }
     public string TriggerText { get => _trigger; set => Set(ref _trigger, value); }
     public string ReleaseText { get => _release; set => Set(ref _release, value); }

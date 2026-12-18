@@ -142,6 +142,30 @@
       </Border>
       <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="24,8">
         <StackPanel>
+          <TextBlock Text="Fans on the dashboard" Style="{StaticResource H2}" Margin="0,12,0,0"/>
+          <TextBlock Text="Untick a fan to hide it from the dashboard, e.g. a header with nothing plugged in. Hidden fans are still controlled. Test spins a fan at 100% for 10 seconds." Style="{StaticResource Small}" TextWrapping="Wrap" TextTrimming="None" Margin="0,2,0,8"/>
+          <ItemsControl ItemsSource="{Binding Shown}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <StackPanel>
+                  <Border Style="{StaticResource HRule}"/>
+                  <Grid Height="48">
+                    <CheckBox IsChecked="{Binding Shown}" Content="{Binding Name}" VerticalAlignment="Center" ToolTip="Show this fan on the dashboard"/>
+                    <Button Content="Test" Style="{StaticResource SecondaryButton}" Height="30" Padding="16,0" Width="72" HorizontalAlignment="Right" VerticalAlignment="Center"
+                            ToolTip="Spin this fan at 100% for 10 s (other motherboard fans 30%)"
+                            Command="{Binding DataContext.TestFan, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding Id}"
+                            Visibility="{Binding Controllable, Converter={StaticResource B2V}}"/>
+                  </Grid>
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Text="{Binding TestStatus}" Style="{StaticResource Wrap}" Margin="0,8,0,8"
+                     Visibility="{Binding HasTestStatus, Converter={StaticResource B2V}}"/>
+        </StackPanel>
+      </Border>
+      <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="24,8">
+        <StackPanel>
           <TextBlock Text="Fan names and sources" Style="{StaticResource H2}" Margin="0,12,0,0"/>
           <TextBlock Text="Type a fan name in the left box, e.g. Front 1, Rear, CPU fan, and pick which temperature it follows. Drag a row by its grip to change the order. Automatic uses the choice from the last auto-configure." Style="{StaticResource Small}" TextWrapping="Wrap" TextTrimming="None" Margin="0,2,0,8"/>
           <ItemsControl ItemsSource="{Binding Sources}">

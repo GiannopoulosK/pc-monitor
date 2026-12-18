@@ -56,6 +56,7 @@ public partial class MainWindow : Window
     {
         var max = WindowState == WindowState.Maximized;
         Frame.Margin = new Thickness(max ? 7 : 0);
+        Rim.Visibility = max ? Visibility.Collapsed : Visibility.Visible;
         MaxGlyph.Visibility = max ? Visibility.Collapsed : Visibility.Visible;
         RestoreGlyph.Visibility = max ? Visibility.Visible : Visibility.Collapsed;
         RoundCorners();

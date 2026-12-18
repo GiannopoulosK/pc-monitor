@@ -243,7 +243,7 @@
   </Style>
 
   <Style TargetType="ScrollBar">
-    <Setter Property="Width" Value="10"/><Setter Property="Background" Value="Transparent"/>
+    <Setter Property="Width" Value="8"/><Setter Property="MinWidth" Value="8"/><Setter Property="Background" Value="Transparent"/>
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="ScrollBar">
@@ -252,7 +252,11 @@
             <Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" Focusable="False"/></Track.IncreaseRepeatButton>
             <Track.Thumb>
               <Thumb>
-                <Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="{StaticResource Control}" CornerRadius="4" Margin="2,0"/></ControlTemplate></Thumb.Template>
+                <Thumb.Template><ControlTemplate TargetType="Thumb"><Border x:Name="t" Background="{StaticResource Control}" Opacity="0.55" CornerRadius="2" Width="4" HorizontalAlignment="Center"/>
+                  <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="t" Property="Width" Value="6"/><Setter TargetName="t" Property="Opacity" Value="0.9"/><Setter TargetName="t" Property="CornerRadius" Value="3"/></Trigger>
+                    <Trigger Property="IsDragging" Value="True"><Setter TargetName="t" Property="Width" Value="6"/><Setter TargetName="t" Property="Opacity" Value="1"/></Trigger>
+                  </ControlTemplate.Triggers></ControlTemplate></Thumb.Template>
               </Thumb>
             </Track.Thumb>
           </Track>

@@ -23,6 +23,7 @@ public sealed class FakeServices : IAppServices
     public bool RunningDryRun { get; set; } = true;
     public string ControlMode { get; set; } = "Normal";
     public PcMonitor.Core.Control.FanMode FanMode { get; set; }
+    public IDictionary<string, PcMonitor.Core.Control.FanMode> FanOverrides { get; } = new Dictionary<string, PcMonitor.Core.Control.FanMode>();
     public Profile? Profile { get; set; }
     public IReadOnlyList<FanChannel> Fans { get; set; } = SixFans;
     public IReadOnlyList<string> Diagnostics { get; set; } = [];

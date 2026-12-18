@@ -31,7 +31,33 @@
       </Style.Triggers>
     </Style>
     <BooleanToVisibilityConverter x:Key="B2V"/>
-    <app:NonZeroToVisible x:Key="NonZero"/>
+    <!-- Round per-fan mode button; the fan's current mode (Tag = true) is filled mint. -->
+    <Style x:Key="FanModeDot" TargetType="Button">
+      <Setter Property="Width" Value="32"/><Setter Property="Height" Value="32"/><Setter Property="Margin" Value="4,0,0,0"/>
+      <Setter Property="Foreground" Value="{StaticResource Muted}"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FontSize" Value="12"/>
+      <Setter Property="FontFamily" Value="Georgia, Times New Roman"/>
+      <Setter Property="Background" Value="{StaticResource Track}"/>
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="16" RenderTransformOrigin="0.5,0.5">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.8"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="0.9" ScaleY="0.9"/></Setter.Value></Setter></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}">
+          <DataTrigger.Value><sys:Boolean>True</sys:Boolean></DataTrigger.Value>
+          <Setter Property="Background" Value="{StaticResource Accent}"/><Setter Property="Foreground" Value="{StaticResource OnAccent}"/>
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
     <!-- Silent / Standard / Full: the active one (Tag = true) is filled with the accent. -->
     <!-- Text-only segment; the sliding highlight behind it shows which one is on. -->
     <Style x:Key="ModeButton" TargetType="Button">
@@ -174,7 +200,7 @@
                   <Grid Style="{StaticResource NoFanRow}">
                     <Grid.ColumnDefinitions>
                       <ColumnDefinition Width="Auto"/><ColumnDefinition Width="2.2*"/><ColumnDefinition Width="2.4*"/>
-                      <ColumnDefinition Width="1.2*"/><ColumnDefinition Width="72"/><ColumnDefinition Width="40"/>
+                      <ColumnDefinition Width="1.2*"/><ColumnDefinition Width="112"/>
                     </Grid.ColumnDefinitions>
                     <app:FanSpinner Rpm="{Binding RpmValue}" Width="34" Height="34" VerticalAlignment="Center"/>
                     <StackPanel Grid.Column="1" Margin="14,0,12,0" VerticalAlignment="Center">
@@ -191,25 +217,21 @@
                       <app:Bar Value="{Binding DutyValue}" Height="8" Margin="0,6,0,0"/>
                     </StackPanel>
                     <TextBlock Grid.Column="3" Text="{Binding Control}" Style="{StaticResource ControlCell}" FontSize="13"/>
-                    <Button Grid.Column="4" Content="Test" Style="{StaticResource SecondaryButton}" Height="30" Padding="16,0" Width="72"
-                            ToolTip="Spin this fan at 100% for 10 s (other motherboard fans 30%)"
-                            Command="{Binding DataContext.TestFan, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding Id}"
-                            Visibility="{Binding Controllable, Converter={StaticResource B2V}}"/>
-                    <Button Grid.Column="5" Content="&#xED1A;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14"
-                            Style="{StaticResource SecondaryButton}" Width="30" Height="30" Padding="0" HorizontalAlignment="Right"
-                            ToolTip="Hide this fan from the dashboard (it is still controlled)" AutomationProperties.Name="Hide fan"
-                            Command="{Binding DataContext.HideFan, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding Id}"/>
+                    <!-- I / II / III: Silent / Standard / Full for this fan alone -->
+                    <StackPanel Grid.Column="4" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                Visibility="{Binding Controllable, Converter={StaticResource B2V}}">
+                      <Button Content="I" Style="{StaticResource FanModeDot}" Tag="{Binding IsI}" Command="{Binding SetMode}" CommandParameter="Silent"
+                              ToolTip="Silent: this fan stops until something else is pressed or the trigger is reached" AutomationProperties.Name="Silent for this fan"/>
+                      <Button Content="II" Style="{StaticResource FanModeDot}" Tag="{Binding IsII}" Command="{Binding SetMode}" CommandParameter="Standard"
+                              ToolTip="Standard: this fan follows its curve" AutomationProperties.Name="Standard for this fan"/>
+                      <Button Content="III" Style="{StaticResource FanModeDot}" Tag="{Binding IsIII}" Command="{Binding SetMode}" CommandParameter="Full"
+                              ToolTip="Full: this fan at 100% until something else is pressed or both temperatures drop below 27 °C" AutomationProperties.Name="Full for this fan"/>
+                    </StackPanel>
                   </Grid>
                 </Border>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-          <Button Content="{Binding ShowHiddenText}" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left" Height="30" Padding="16,0" Margin="16,0,16,6"
-                  Command="{Binding ShowHidden}">
-            <Button.Visibility><Binding Path="HiddenCount" Converter="{StaticResource NonZero}"/></Button.Visibility>
-          </Button>
-          <TextBlock Text="{Binding TestStatus}" Style="{StaticResource Wrap}" Margin="24,8,24,4"
-                     Visibility="{Binding HasTestStatus, Converter={StaticResource B2V}}"/>
           <TextBlock Text="{Binding FanWarnings}" Style="{StaticResource Small}" TextWrapping="Wrap" Margin="24,8,24,4"
                      Visibility="{Binding HasFanWarnings, Converter={StaticResource B2V}}"/>
         </StackPanel>

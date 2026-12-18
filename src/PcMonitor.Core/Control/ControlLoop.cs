@@ -39,6 +39,9 @@ public sealed class ControlLoop : IDisposable
     /// <summary>Set by the dashboard buttons; falls back to Standard by itself (see <see cref="FanMode"/>).</summary>
     public volatile FanMode Manual = FanMode.Standard;
 
+    /// <summary>Per-fan mode (dashboard I / II / III); beats <see cref="Manual"/> for that fan, with the same end rules.</summary>
+    public readonly System.Collections.Concurrent.ConcurrentDictionary<string, FanMode> PerFan = new();
+
     public event Action<SensorSnapshot, IReadOnlyDictionary<string, double>>? Ticked;
 
     public ControlLoop(IHardwareBackend hw, Func<Profile?> profile, Func<Settings> settings, string heartbeatPath,
@@ -124,11 +127,23 @@ public sealed class ControlLoop : IDisposable
                 if (Manual == FanMode.Silent && forced) { Manual = FanMode.Standard; _log?.Invoke("Silent mode ended: the trigger temperature was reached."); }
                 if (Manual == FanMode.Full && snap.CpuTempC is { } c && Math.Max(c, snap.GpuTempC ?? 0) < FullExitC)
                 { Manual = FanMode.Standard; _log?.Invoke($"Full mode ended: below {FullExitC} \u00b0C."); }
+                foreach (var (id, m) in PerFan) // per-fan Silent and Full end on the same rules as the global ones
+                    if ((m == FanMode.Silent && forced) || (m == FanMode.Full && snap.CpuTempC is { } c2 && Math.Max(c2, snap.GpuTempC ?? 0) < FullExitC))
+                        PerFan.TryRemove(id, out _);
+                var curve = duties;
                 var manual = forced ? FanMode.Standard : Manual; // the 100% safety rule always wins
                 Mode = forced ? "Safety 100%" : manual == FanMode.Silent ? "Silent" : manual == FanMode.Full ? "Full" : idle ? "Idle" : "Normal";
                 if (manual != FanMode.Standard)
                     duties = _hw.Fans.Where(f => f.Controllable).ToDictionary(f => f.Id, _ => manual == FanMode.Full ? 100.0 : 0.0);
                 else if (idle) duties = IdleMode.Apply(duties, _hw.Fans, _profile() ?? Empty, _log, ref _idleLogged);
+                if (!forced && !PerFan.IsEmpty)
+                {
+                    var own = new Dictionary<string, double>(duties);
+                    foreach (var (id, m) in PerFan)
+                        if (own.ContainsKey(id))
+                            own[id] = m == FanMode.Full ? 100 : m == FanMode.Silent ? 0 : curve.GetValueOrDefault(id, own[id]);
+                    duties = own;
+                }
                 foreach (var (id, pct) in duties) _hw.SetDuty(id, pct);
 
                 // A stale heartbeat lets the external guard restore BIOS control, which is safe; don't fail the tick.

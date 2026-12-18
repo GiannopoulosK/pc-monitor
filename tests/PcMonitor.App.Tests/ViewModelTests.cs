@@ -1,3 +1,4 @@
+using PcMonitor.Core.Control;
 using PcMonitor.App.ViewModels;
 using PcMonitor.Core.Calibration;
 
@@ -20,7 +21,7 @@ public class ViewModelTests
     public async Task Fan_test_disables_other_tests_and_shows_status()
     {
         var svc = new FakeServices { TestGate = new() };
-        var vm = new DashboardViewModel(svc);
+        var vm = new SettingsViewModel(svc);
         var run = vm.TestAsync("cpu");
         Assert.True(vm.Testing);
         Assert.False(vm.TestFan.CanExecute("sys1"));
@@ -184,15 +185,29 @@ public class ViewModelTests
     public void Hidden_fans_leave_the_dashboard_until_shown_again()
     {
         var svc = new FakeServices();
+        var settings = new SettingsViewModel(svc);
+        var row = settings.Shown[0];
+        row.Shown = false;
+        Assert.Equal([row.Id], svc.Saved!.HiddenFans!);
         var vm = new DashboardViewModel(svc);
-        var id = vm.Fans[0].Id;
-        vm.HideFan.Execute(id);
-        Assert.True(vm.Fans[0].IsHidden);
-        Assert.Equal([id], svc.Saved!.HiddenFans!);
-        Assert.Equal(1, vm.HiddenCount);
-        vm.ShowHidden.Execute(null);
-        Assert.False(vm.Fans[0].IsHidden);
-        Assert.Equal(0, vm.HiddenCount);
+        Assert.True(vm.Fans.First(f => f.Id == row.Id).IsHidden);
+        row.Shown = true;
+        Assert.Null(svc.Saved!.HiddenFans);
+    }
+
+    [Fact]
+    public void Each_fan_takes_its_own_mode_until_a_global_mode_is_picked()
+    {
+        var svc = new FakeServices();
+        var vm = new DashboardViewModel(svc);
+        var row = vm.Fans.First(f => f.Controllable);
+        row.SetMode.Execute("Full");
+        Assert.Equal(FanMode.Full, svc.FanOverrides[row.Id]);
+        Assert.True(row.IsIII);
+        Assert.True(vm.Fans.Where(f => f.Controllable && f != row).All(f => f.IsII));
+        vm.SetMode.Execute("Silent");
+        Assert.Empty(svc.FanOverrides);
+        Assert.True(row.IsI);
     }
 
     [Fact]

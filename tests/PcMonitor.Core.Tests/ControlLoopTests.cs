@@ -206,6 +206,23 @@ public class ControlLoopTests : IDisposable
     }
 
     [Fact]
+    public void A_fan_can_have_its_own_mode_and_the_safety_rule_still_wins()
+    {
+        var hw = new FakeBackend(new[] { F }) { Snapshot = Snap(45) };
+        using var loop = Make(hw, Prof());
+        loop.PerFan["f"] = FanMode.Full;
+        loop.TickOnce();
+        Assert.Equal(("f", 100.0), hw.SetDutyCalls[^1]);
+        loop.PerFan["f"] = FanMode.Silent;
+        loop.TickOnce();
+        Assert.Equal(("f", 0.0), hw.SetDutyCalls[^1]);
+        hw.Snapshot = Snap(65);
+        loop.TickOnce();
+        Assert.Equal(("f", 100.0), hw.SetDutyCalls[^1]);
+        Assert.False(loop.PerFan.ContainsKey("f"));
+    }
+
+    [Fact]
     public void Full_runs_100_until_both_are_below_27_then_returns_to_standard()
     {
         var hw = new FakeBackend(new[] { F }) { Snapshot = Snap(40, 30) };

@@ -16,6 +16,8 @@ public interface IAppServices
     string ControlMode { get; }
     /// <summary>The dashboard's Silent / Standard / Full choice; the loop may return it to Standard by itself.</summary>
     PcMonitor.Core.Control.FanMode FanMode { get; set; }
+    /// <summary>Per-fan modes from the dashboard I / II / III buttons; the control loop clears them by itself.</summary>
+    IDictionary<string, PcMonitor.Core.Control.FanMode> FanOverrides { get; }
     /// <summary>E.g. "Boost · Cyberpunk 2077 · GPU +100/+500 MHz, 212 W"; empty when no boost is active.</summary>
     string BoostText { get; }
     IReadOnlyList<FanChannel> Fans { get; }
