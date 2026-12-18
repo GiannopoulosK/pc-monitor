@@ -117,3 +117,10 @@ public sealed class FanSpinner : FrameworkElement
         dc.DrawEllipse(GaugeInk.Track, null, c, s * 0.09, s * 0.09);
     }
 }
+
+/// <summary>Visible when the bound count is above zero.</summary>
+public sealed class NonZeroToVisible : System.Windows.Data.IValueConverter
+{
+    public object Convert(object v, Type t, object p, System.Globalization.CultureInfo c) => v is int n && n > 0 ? Visibility.Visible : Visibility.Collapsed;
+    public object ConvertBack(object v, Type t, object p, System.Globalization.CultureInfo c) => throw new NotSupportedException();
+}

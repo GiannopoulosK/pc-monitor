@@ -43,7 +43,7 @@ public sealed class GlowWindow : Window
 
     static Border Ring(double thick, double blur, double opacity) => new()
     {
-        Margin = new Thickness(Pad), CornerRadius = new CornerRadius(8),
+        Margin = new Thickness(Pad), CornerRadius = new CornerRadius(MainWindow.CornerDip),
         BorderBrush = new SolidColorBrush(Mint), BorderThickness = new Thickness(thick),
         Effect = new DropShadowEffect { Color = Mint, ShadowDepth = 0, BlurRadius = blur, Opacity = opacity },
     };

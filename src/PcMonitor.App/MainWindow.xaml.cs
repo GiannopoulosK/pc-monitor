@@ -16,7 +16,8 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         DataContext = vm;
-        SourceInitialized += (_, _) => { EnableBlur(); Round(); };
+        SourceInitialized += (_, _) => { EnableBlur(); Round(); RoundCorners(); };
+        SizeChanged += (_, _) => RoundCorners();
         StateChanged += (_, _) => OnState();
         glow = new GlowWindow(this);
         Closed += (_, _) => glow.Close();
@@ -55,7 +56,33 @@ public partial class MainWindow : Window
     {
         var max = WindowState == WindowState.Maximized;
         Frame.Margin = new Thickness(max ? 7 : 0);
-        MaxBtn.Content = max ? "\uE923" : "\uE922";
+        MaxGlyph.Visibility = max ? Visibility.Collapsed : Visibility.Visible;
+        RestoreGlyph.Visibility = max ? Visibility.Visible : Visibility.Collapsed;
+        RoundCorners();
+    }
+
+    bool menuOpen = true;
+    // Slides the side menu between full width and an icon strip, with a soft overshoot.
+    void Menu_Click(object s, RoutedEventArgs e)
+    {
+        menuOpen = !menuOpen;
+        Nav.BeginAnimation(WidthProperty, new System.Windows.Media.Animation.DoubleAnimation(menuOpen ? 232 : 60, TimeSpan.FromMilliseconds(300))
+            { EasingFunction = new System.Windows.Media.Animation.BackEase { Amplitude = 0.25, EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut } });
+        NavTip.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(menuOpen ? 1 : 0, TimeSpan.FromMilliseconds(180)));
+    }
+
+    // Big rounded corners: clip the window to a round rect (DWM only rounds 8 px). Off when maximized.
+    [DllImport("gdi32.dll")] static extern IntPtr CreateRoundRectRgn(int x1, int y1, int x2, int y2, int w, int h);
+    [DllImport("user32.dll")] static extern int SetWindowRgn(IntPtr h, IntPtr rgn, bool redraw);
+    public const double CornerDip = 22;
+    void RoundCorners()
+    {
+        var h = new WindowInteropHelper(this).Handle;
+        if (h == IntPtr.Zero) return;
+        if (WindowState == WindowState.Maximized) { SetWindowRgn(h, IntPtr.Zero, true); return; }
+        var dpi = VisualTreeHelper.GetDpi(this);
+        int w = (int)Math.Round(ActualWidth * dpi.DpiScaleX), hh = (int)Math.Round(ActualHeight * dpi.DpiScaleY), d = (int)Math.Round(2 * CornerDip * dpi.DpiScaleX);
+        SetWindowRgn(h, CreateRoundRectRgn(0, 0, w + 1, hh + 1, d, d), true); // the window owns the region; no DeleteObject
     }
 
     void Min_Click(object s, RoutedEventArgs e) => WindowState = WindowState.Minimized;

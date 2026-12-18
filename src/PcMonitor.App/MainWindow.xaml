@@ -12,43 +12,91 @@
       <DataTemplate DataType="{x:Type vm:DashboardViewModel}"><v:DashboardView/></DataTemplate>
       <DataTemplate DataType="{x:Type vm:AutoConfigViewModel}"><v:AutoConfigView/></DataTemplate>
       <DataTemplate DataType="{x:Type vm:SettingsViewModel}"><v:SettingsView/></DataTemplate>
-    <Style x:Key="CaptionButton" TargetType="Button">
-      <Setter Property="Width" Value="44"/><Setter Property="Height" Value="30"/><Setter Property="Foreground" Value="{StaticResource Text}"/>
-      <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+    <!-- Round bubble button: title bar and menu. Hover fills it; Tag="close" turns coral. -->
+    <Style x:Key="BubbleButton" TargetType="Button">
+      <Setter Property="Width" Value="36"/><Setter Property="Height" Value="36"/><Setter Property="Margin" Value="0"/>
+      <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/><Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
-        <Border x:Name="b" Background="Transparent" CornerRadius="4"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-        <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{StaticResource SecondaryHover}"/></Trigger></ControlTemplate.Triggers>
+        <Border x:Name="b" Background="#1FFFFFFF" CornerRadius="18" RenderTransformOrigin="0.5,0.5">
+          <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#4D3DDC97"/></Trigger>
+          <MultiTrigger>
+            <MultiTrigger.Conditions><Condition Property="IsMouseOver" Value="True"/><Condition Property="Tag" Value="close"/></MultiTrigger.Conditions>
+            <Setter TargetName="b" Property="Background" Value="#FF7B72"/>
+          </MultiTrigger>
+          <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="Background" Value="#4D3DDC97"/></Trigger>
+          <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="0.9" ScaleY="0.9"/></Setter.Value></Setter></Trigger>
+        </ControlTemplate.Triggers>
       </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="CaptionButton" TargetType="Button" BasedOn="{StaticResource BubbleButton}">
+      <Setter Property="Width" Value="28"/><Setter Property="Height" Value="28"/><Setter Property="Margin" Value="5,0"/>
+    </Style>
+    <Style x:Key="Glyph" TargetType="Path">
+      <Setter Property="Stroke" Value="{StaticResource Text}"/><Setter Property="StrokeThickness" Value="1.8"/>
+      <Setter Property="StrokeStartLineCap" Value="Round"/><Setter Property="StrokeEndLineCap" Value="Round"/><Setter Property="StrokeLineJoin" Value="Round"/>
+    </Style>
+    <Style x:Key="NavIcon" TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/><Setter Property="FontSize" Value="16"/>
+      <Setter Property="Width" Value="18"/><Setter Property="Margin" Value="0,0,16,0"/><Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
     </ResourceDictionary>
   </Window.Resources>
   <WindowChrome.WindowChrome>
-    <WindowChrome CaptionHeight="36" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
+    <WindowChrome CaptionHeight="44" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
   </WindowChrome.WindowChrome>
   <Border x:Name="Frame" Background="#01000000"> <!-- fully transparent pixels let clicks fall through a layered window; alpha 1 keeps drag and clicks on empty space -->
    <Grid>
-    <Grid.RowDefinitions><RowDefinition Height="36"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+    <Grid.RowDefinitions><RowDefinition Height="44"/><RowDefinition Height="*"/></Grid.RowDefinitions>
     <DockPanel Background="Transparent">
-      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0">
-        <Button Style="{StaticResource CaptionButton}" Content="&#xE921;" FontFamily="Segoe MDL2 Assets" FontSize="10" Click="Min_Click"/>
-        <Button x:Name="MaxBtn" Style="{StaticResource CaptionButton}" Content="&#xE922;" FontFamily="Segoe MDL2 Assets" FontSize="10" Click="Max_Click"/>
-        <Button x:Name="CloseBtn" Style="{StaticResource CaptionButton}" Content="&#xE8BB;" FontFamily="Segoe MDL2 Assets" FontSize="10" Click="Close_Click"/>
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,10,0">
+        <Button Style="{StaticResource CaptionButton}" Click="Min_Click" ToolTip="Minimize" AutomationProperties.Name="Minimize">
+          <Path Style="{StaticResource Glyph}" Data="M0,0 H9"/>
+        </Button>
+        <Button x:Name="MaxBtn" Style="{StaticResource CaptionButton}" Click="Max_Click" ToolTip="Maximize" AutomationProperties.Name="Maximize">
+          <Grid>
+            <Rectangle x:Name="MaxGlyph" Width="10" Height="10" RadiusX="2" RadiusY="2" Stroke="{StaticResource Text}" StrokeThickness="1.6"/>
+            <Path x:Name="RestoreGlyph" Style="{StaticResource Glyph}" StrokeThickness="1.5" Visibility="Collapsed"
+                  Data="M3,0 H8 Q11,0 11,3 V8 M0,5 Q0,3 2,3 H6 Q8,3 8,5 V9 Q8,11 6,11 H2 Q0,11 0,9 Z"/>
+          </Grid>
+        </Button>
+        <Button x:Name="CloseBtn" Style="{StaticResource CaptionButton}" Tag="close" Click="Close_Click" ToolTip="Close" AutomationProperties.Name="Close">
+          <Path Style="{StaticResource Glyph}" Data="M0,0 L8,8 M8,0 L0,8"/>
+        </Button>
       </StackPanel>
-      <TextBlock Text="PC Monitor" Style="{StaticResource Small}" VerticalAlignment="Center" Margin="16,0,0,0"/>
+      <Image Source="{Binding Icon, RelativeSource={RelativeSource AncestorType=Window}}" Width="18" Height="18" Margin="20,4,0,0" VerticalAlignment="Center"/>
     </DockPanel>
    <Grid Grid.Row="1">
-    <Grid.ColumnDefinitions><ColumnDefinition Width="240"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-    <DockPanel Margin="16,8,16,20">
-      <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource MutedWrap}" FontSize="12" Margin="12,0"
-                 Text="Closing the window keeps PC Monitor running in the tray. Use Exit in the tray menu to quit."/>
-      <StackPanel>
-        <TextBlock Text="PC Monitor" FontWeight="Medium" Margin="12,0,0,2"/>
-        <TextBlock Text="Fan control" Style="{StaticResource Small}" Margin="12,0,0,28"/>
-        <RadioButton Style="{StaticResource NavItem}" Content="Dashboard" IsChecked="{Binding IsDashboard, Mode=OneWay}" Command="{Binding Navigate}" CommandParameter="Dashboard"/>
-        <RadioButton Style="{StaticResource NavItem}" Content="Auto-configure" IsChecked="{Binding IsAutoConfig, Mode=OneWay}" Command="{Binding Navigate}" CommandParameter="AutoConfig"/>
-        <RadioButton Style="{StaticResource NavItem}" Content="Settings" IsChecked="{Binding IsSettings, Mode=OneWay}" Command="{Binding Navigate}" CommandParameter="Settings"/>
-      </StackPanel>
-    </DockPanel>
+    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+    <!-- Side menu: the hamburger slides it between full width and an icon strip (code-behind). -->
+    <Border x:Name="Nav" Width="232" ClipToBounds="True" Margin="12,0,0,16" Background="#33000000" CornerRadius="22">
+      <DockPanel Margin="10,10,10,14">
+        <TextBlock x:Name="NavTip" DockPanel.Dock="Bottom" Style="{StaticResource MutedWrap}" FontSize="12" Margin="10,0" Width="190" HorizontalAlignment="Left"
+                   Text="Closing the window keeps PC Monitor running in the tray. Use Exit in the tray menu to quit."/>
+        <StackPanel>
+          <StackPanel Orientation="Horizontal" Margin="0,0,0,22">
+            <Button x:Name="MenuBtn" Style="{StaticResource BubbleButton}" Click="Menu_Click" ToolTip="Menu" AutomationProperties.Name="Toggle menu">
+              <Path Data="M0,0 H14 M0,5 H14 M0,10 H14" Stroke="{StaticResource Text}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+            </Button>
+            <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+              <TextBlock Text="PC Monitor" FontWeight="SemiBold"/>
+              <TextBlock Text="Fan control" Style="{StaticResource Small}"/>
+            </StackPanel>
+          </StackPanel>
+          <RadioButton Style="{StaticResource NavItem}" IsChecked="{Binding IsDashboard, Mode=OneWay}" Command="{Binding Navigate}" CommandParameter="Dashboard" ToolTip="Dashboard">
+            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xEC4A;" Style="{StaticResource NavIcon}"/><TextBlock Text="Dashboard"/></StackPanel>
+          </RadioButton>
+          <RadioButton Style="{StaticResource NavItem}" IsChecked="{Binding IsAutoConfig, Mode=OneWay}" Command="{Binding Navigate}" CommandParameter="AutoConfig" ToolTip="Auto-configure">
+            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE945;" Style="{StaticResource NavIcon}"/><TextBlock Text="Auto-configure"/></StackPanel>
+          </RadioButton>
+          <RadioButton Style="{StaticResource NavItem}" IsChecked="{Binding IsSettings, Mode=OneWay}" Command="{Binding Navigate}" CommandParameter="Settings" ToolTip="Settings">
+            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE713;" Style="{StaticResource NavIcon}"/><TextBlock Text="Settings"/></StackPanel>
+          </RadioButton>
+        </StackPanel>
+      </DockPanel>
+    </Border>
     <ContentControl Grid.Column="1" Content="{Binding Current}"/>
    </Grid>
    </Grid>

@@ -181,6 +181,21 @@ public class ViewModelTests
     }
 
     [Fact]
+    public void Hidden_fans_leave_the_dashboard_until_shown_again()
+    {
+        var svc = new FakeServices();
+        var vm = new DashboardViewModel(svc);
+        var id = vm.Fans[0].Id;
+        vm.HideFan.Execute(id);
+        Assert.True(vm.Fans[0].IsHidden);
+        Assert.Equal([id], svc.Saved!.HiddenFans!);
+        Assert.Equal(1, vm.HiddenCount);
+        vm.ShowHidden.Execute(null);
+        Assert.False(vm.Fans[0].IsHidden);
+        Assert.Equal(0, vm.HiddenCount);
+    }
+
+    [Fact]
     public void Dragging_a_fan_saves_the_new_order()
     {
         var svc = new FakeServices();

@@ -34,6 +34,8 @@ public sealed class FanRowViewModel : Observable
     private double? _rpmValue, _dutyValue;
     public double? RpmValue { get => _rpmValue; private set => Set(ref _rpmValue, value); }
     public double? DutyValue { get => _dutyValue; set => Set(ref _dutyValue, value); }
+    private bool _hidden;
+    public bool IsHidden { get => _hidden; set => Set(ref _hidden, value); }
 }
 
 public sealed class DashboardViewModel : Observable
@@ -51,11 +53,24 @@ public sealed class DashboardViewModel : Observable
         Diagnostics = string.Join(" ", svc.Diagnostics);
         TestFan = new RelayCommand(p => _ = TestAsync((string)p!), _ => !Testing);
         SetMode = new RelayCommand(p => { _svc.FanMode = Enum.Parse<FanMode>((string)p!); Refresh(); });
+        HideFan = new RelayCommand(p => SaveHidden((_svc.Settings.HiddenFans ?? []).Append((string)p!).Distinct().ToList()));
+        ShowHidden = new RelayCommand(_ => SaveHidden(null));
         Refresh();
     }
 
     public RelayCommand TestFan { get; }
     public RelayCommand SetMode { get; }
+    public RelayCommand HideFan { get; }
+    public RelayCommand ShowHidden { get; }
+    public int HiddenCount => Fans.Count(f => f.IsHidden);
+    public string ShowHiddenText => HiddenCount == 1 ? "Show 1 hidden fan" : $"Show {HiddenCount} hidden fans";
+
+    private void SaveHidden(IReadOnlyList<string>? ids)
+    {
+        try { _svc.SaveSettings(_svc.Settings with { HiddenFans = ids is { Count: > 0 } ? ids : null }); }
+        catch (Exception e) { TestStatus = "Could not save: " + e.Message; }
+        Refresh();
+    }
     private FanMode _mode;
     /// <summary>The highlighted button; follows the loop when it drops back to Standard by itself.</summary>
     public FanMode Mode { get => _mode; private set { if (Set(ref _mode, value)) { Raise(nameof(IsSilent)); Raise(nameof(IsStandard)); Raise(nameof(IsFull)); } } }
@@ -154,6 +169,8 @@ public sealed class DashboardViewModel : Observable
                 : Fmt.Source(entry?.Source ?? DutyPlanner.DefaultSource(fan));
         }
         var st = _svc.Settings;
+        foreach (var row in Fans) row.IsHidden = st.HiddenFans?.Contains(row.Id) == true;
+        Raise(nameof(HiddenCount)); Raise(nameof(ShowHiddenText));
         var hasCpuFan = _svc.Fans.Any(f => f.Controllable && f.Kind == FanKind.Motherboard
             && (profile?.Fans.FirstOrDefault(e => e.FanId == f.Id)?.Source ?? DutyPlanner.DefaultSource(f)) == FanSource.Cpu);
         FindingText = Finding.Text(_svc.ControlMode, _svc.RunningDryRun, _cpuC, _gpuC, st.TriggerC, st.ReleaseC, hasCpuFan,

@@ -31,6 +31,7 @@
       </Style.Triggers>
     </Style>
     <BooleanToVisibilityConverter x:Key="B2V"/>
+    <app:NonZeroToVisible x:Key="NonZero"/>
     <!-- Silent / Standard / Full: the active one (Tag = true) is filled with the accent. -->
     <!-- Text-only segment; the sliding highlight behind it shows which one is on. -->
     <Style x:Key="ModeButton" TargetType="Button">
@@ -163,11 +164,17 @@
             <ItemsControl.ItemTemplate>
               <DataTemplate>
                 <!-- one bubble per fan: spinning fan, name, speed bar, test -->
-                <Border Background="{StaticResource Raised}" CornerRadius="18" Margin="16,0,16,8" Padding="14,10">
+                <Border CornerRadius="18" Margin="16,0,16,8" Padding="14,10">
+                  <Border.Style>
+                    <Style TargetType="Border">
+                      <Setter Property="Background" Value="{StaticResource Raised}"/>
+                      <Style.Triggers><DataTrigger Binding="{Binding IsHidden}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+                    </Style>
+                  </Border.Style>
                   <Grid Style="{StaticResource NoFanRow}">
                     <Grid.ColumnDefinitions>
                       <ColumnDefinition Width="Auto"/><ColumnDefinition Width="2.2*"/><ColumnDefinition Width="2.4*"/>
-                      <ColumnDefinition Width="1.2*"/><ColumnDefinition Width="72"/>
+                      <ColumnDefinition Width="1.2*"/><ColumnDefinition Width="72"/><ColumnDefinition Width="40"/>
                     </Grid.ColumnDefinitions>
                     <app:FanSpinner Rpm="{Binding RpmValue}" Width="34" Height="34" VerticalAlignment="Center"/>
                     <StackPanel Grid.Column="1" Margin="14,0,12,0" VerticalAlignment="Center">
@@ -188,11 +195,19 @@
                             ToolTip="Spin this fan at 100% for 10 s (other motherboard fans 30%)"
                             Command="{Binding DataContext.TestFan, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding Id}"
                             Visibility="{Binding Controllable, Converter={StaticResource B2V}}"/>
+                    <Button Grid.Column="5" Content="&#xED1A;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14"
+                            Style="{StaticResource SecondaryButton}" Width="30" Height="30" Padding="0" HorizontalAlignment="Right"
+                            ToolTip="Hide this fan from the dashboard (it is still controlled)" AutomationProperties.Name="Hide fan"
+                            Command="{Binding DataContext.HideFan, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding Id}"/>
                   </Grid>
                 </Border>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
+          <Button Content="{Binding ShowHiddenText}" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left" Height="30" Padding="16,0" Margin="16,0,16,6"
+                  Command="{Binding ShowHidden}">
+            <Button.Visibility><Binding Path="HiddenCount" Converter="{StaticResource NonZero}"/></Button.Visibility>
+          </Button>
           <TextBlock Text="{Binding TestStatus}" Style="{StaticResource Wrap}" Margin="24,8,24,4"
                      Visibility="{Binding HasTestStatus, Converter={StaticResource B2V}}"/>
           <TextBlock Text="{Binding FanWarnings}" Style="{StaticResource Small}" TextWrapping="Wrap" Margin="24,8,24,4"
