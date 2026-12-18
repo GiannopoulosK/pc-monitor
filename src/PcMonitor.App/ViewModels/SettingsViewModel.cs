@@ -1,0 +1,138 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using PcMonitor.Core.Control;
+
+namespace PcMonitor.App.ViewModels;
+
+public sealed class SourceChoice(FanSource? value, string label)
+{
+    public FanSource? Value { get; } = value;
+    public string Label { get; } = label;
+    public override string ToString() => Label;
+}
+
+public sealed class FanSourceRow(string fanId, string name, SourceChoice selected) : Observable
+{
+    private SourceChoice _selected = selected;
+    public string FanId { get; } = fanId;
+    private string _name = name;
+    public string Name { get => _name; set => Set(ref _name, value); }
+    public string OriginalName { get; } = name;
+    public SourceChoice Selected { get => _selected; set => Set(ref _selected, value); }
+}
+
+public sealed class SettingsViewModel : Observable
+{
+    public static readonly IReadOnlyList<SourceChoice> Choices =
+    [
+        new(null, "Automatic"), new(FanSource.Cpu, "CPU temperature"),
+        new(FanSource.Gpu, "GPU temperature"), new(FanSource.MaxCpuGpu, "Hotter of CPU and GPU"),
+    ];
+
+    private readonly IAppServices _svc;
+    private string _trigger, _release, _model, _url, _status = "", _autostartText = "";
+    private bool _quietIdle, _boost, _boostGpu, _dryRun, _statusIsError, _autostartKnown, _autostartOn;
+    private string? _autostartError;
+
+    public SettingsViewModel(IAppServices svc)
+    {
+        _svc = svc;
+        var s = svc.Settings;
+        (_trigger, _release, _model, _url, _dryRun) = (Num(s.TriggerC), Num(s.ReleaseC), s.Model, s.OllamaUrl, s.DryRun);
+        _quietIdle = s.QuietIdle; _boost = s.Boost; _boostGpu = s.BoostGpuOverclock;
+        foreach (var f in svc.Fans.Where(f => f.Controllable))
+        {
+            FanSource? ov = s.SourceOverrides is not null && s.SourceOverrides.TryGetValue(f.Id, out var v) ? v : null;
+            Sources.Add(new FanSourceRow(f.Id, f.Name, Choices.First(c => c.Value == ov)));
+        }
+        Save = new RelayCommand(_ => SaveNow());
+        ToggleAutostart = new RelayCommand(_ => SetAutostart(!_autostartOn), _ => _autostartKnown);
+        RefreshAutostart();
+    }
+
+    private static string Num(double d) => d.ToString("0.#", CultureInfo.InvariantCulture);
+
+    public ObservableCollection<FanSourceRow> Sources { get; } = new();
+    public RelayCommand Save { get; }
+    public RelayCommand ToggleAutostart { get; }
+    public string TriggerText { get => _trigger; set => Set(ref _trigger, value); }
+    public string ReleaseText { get => _release; set => Set(ref _release, value); }
+    public string Model { get => _model; set => Set(ref _model, value); }
+    public string OllamaUrl { get => _url; set => Set(ref _url, value); }
+    public bool QuietIdle { get => _quietIdle; set => Set(ref _quietIdle, value); }
+    public bool Boost { get => _boost; set => Set(ref _boost, value); }
+    public bool BoostGpuOverclock { get => _boostGpu; set => Set(ref _boostGpu, value); }
+    public bool DryRun { get => _dryRun; set => Set(ref _dryRun, value); }
+    public string Status { get => _status; private set => Set(ref _status, value); }
+    public bool StatusIsError { get => _statusIsError; private set => Set(ref _statusIsError, value); }
+    public string AutostartText { get => _autostartText; private set => Set(ref _autostartText, value); }
+    public string? AutostartError { get => _autostartError; private set { Set(ref _autostartError, value); Raise(nameof(HasAutostartError)); } }
+    public bool HasAutostartError => !string.IsNullOrEmpty(AutostartError);
+    public string AutostartButton => _autostartOn ? "Turn off" : "Turn on";
+
+    /// <summary>Null when valid. Mirrors the clamp ProfileStore applies on load.</summary>
+    public static string? Validate(string trigger, string release, string model, string url, out double t, out double r)
+    {
+        t = r = 0;
+        if (!double.TryParse(trigger, NumberStyles.Float, CultureInfo.InvariantCulture, out t) || t < 40 || t > 95)
+            return "Trigger must be a number from 40 to 95 \u00b0C.";
+        if (!double.TryParse(release, NumberStyles.Float, CultureInfo.InvariantCulture, out r) || r > t - 1 || r < t - 10)
+            return $"Release must be 1 to 10 \u00b0C below the trigger ({t - 10:0.#} to {t - 1:0.#} \u00b0C).";
+        if (string.IsNullOrWhiteSpace(model)) return "Model name is required.";
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var u) || u.Scheme is not ("http" or "https"))
+            return "Ollama URL must start with http:// or https://.";
+        return null;
+    }
+
+    public void SaveNow()
+    {
+        var err = Validate(TriggerText, ReleaseText, Model, OllamaUrl, out var t, out var r);
+        StatusIsError = err is not null;
+        if (err is not null) { Status = err; return; }
+        var names = Sources.Where(s => !string.IsNullOrWhiteSpace(s.Name) &&
+                (s.Name.Trim() != s.OriginalName || _svc.Settings.FanNames?.ContainsKey(s.FanId) == true))
+            .ToDictionary(s => s.FanId, s => s.Name.Trim());
+        var overrides = Sources.Where(s => s.Selected.Value is not null).ToDictionary(s => s.FanId, s => s.Selected.Value!.Value);
+        try
+        {
+            _svc.SaveSettings(_svc.Settings with
+            {
+                TriggerC = t, ReleaseC = r, Model = Model.Trim(), OllamaUrl = OllamaUrl.Trim(), DryRun = DryRun, QuietIdle = QuietIdle, Boost = Boost, BoostGpuOverclock = BoostGpuOverclock,
+                SourceOverrides = overrides.Count == 0 ? null : overrides,
+                FanNames = names.Count == 0 ? null : names,
+            });
+            Status = DryRun != _svc.RunningDryRun
+                ? "Saved. The dry-run change takes effect the next time PC Monitor starts."
+                : "Saved. Fan name changes show after PC Monitor restarts.";
+        }
+        catch (Exception e) { StatusIsError = true; Status = "Could not save: " + e.Message; }
+    }
+
+    private void RefreshAutostart()
+    {
+        try
+        {
+            _autostartOn = _svc.IsAutostartInstalled();
+            _autostartKnown = true;
+            AutostartText = _autostartOn ? "On: PC Monitor starts in the tray at sign-in." : "Off";
+        }
+        catch (Exception e)
+        {
+            _autostartKnown = false;
+            AutostartText = "Unknown";
+            AutostartError = "Could not read the startup task: " + e.Message;
+        }
+        Raise(nameof(AutostartButton)); ToggleAutostart.Changed();
+    }
+
+    private void SetAutostart(bool on)
+    {
+        try
+        {
+            if (on) _svc.SetAutostart(true); else _svc.SetAutostart(false);
+            AutostartError = null;
+            RefreshAutostart();
+        }
+        catch (Exception e) { AutostartError = (on ? "Could not turn on: " : "Could not turn off: ") + e.Message; }
+    }
+}

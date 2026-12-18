@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <NoWarn>$(NoWarn);NU1701</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\PcMonitor.App\PcMonitor.App.csproj" />
+    <!-- Linked, not referenced: the test project drags in xunit. -->
+    <Compile Include="..\..\tests\PcMonitor.App.Tests\FakeServices.cs" Link="FakeServices.cs" />
+  </ItemGroup>
+</Project>

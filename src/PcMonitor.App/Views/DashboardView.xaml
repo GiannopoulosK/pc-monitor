@@ -1,0 +1,161 @@
+<UserControl x:Class="PcMonitor.App.Views.DashboardView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="clr-namespace:PcMonitor.App">
+  <UserControl.Resources>
+    <ResourceDictionary><ResourceDictionary.MergedDictionaries><ResourceDictionary Source="/PcMonitor;component/Theme.xaml"/></ResourceDictionary.MergedDictionaries>
+    <Style x:Key="Cell" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="HeadCell" TargetType="TextBlock" BasedOn="{StaticResource Small}">
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="Banner" TargetType="Border">
+      <Setter Property="Background" Value="{StaticResource Raised}"/>
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusCard}"/>
+      <Setter Property="Padding" Value="16,12"/><Setter Property="Margin" Value="0,12,0,0"/>
+    </Style>
+    <Style x:Key="FindingText" TargetType="TextBlock" BasedOn="{StaticResource Wrap}">
+      <Setter Property="FontSize" Value="15"/><Setter Property="Margin" Value="0,6,0,0"/>
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding FindingAlert}" Value="True"><Setter Property="Foreground" Value="{StaticResource ErrorInk}"/></DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="NoFanRow" TargetType="Grid">
+      <Style.Triggers><DataTrigger Binding="{Binding IsEmpty}" Value="True"><Setter Property="Opacity" Value="0.5"/></DataTrigger></Style.Triggers>
+    </Style>
+    <Style x:Key="ControlCell" TargetType="TextBlock" BasedOn="{StaticResource Cell}">
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding Controllable}" Value="False"><Setter Property="Foreground" Value="{StaticResource Muted}"/></DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <BooleanToVisibilityConverter x:Key="B2V"/>
+    <Style x:Key="KpiCell" TargetType="StackPanel">
+      <Setter Property="Margin" Value="24,0"/>
+    </Style>
+  </ResourceDictionary>
+  </UserControl.Resources>
+
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="32,28,32,8">
+      <!-- title row -->
+      <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <StackPanel>
+          <TextBlock Text="Dashboard" Style="{StaticResource H1}"/>
+          <TextBlock Text="{Binding FindingText}" Style="{StaticResource FindingText}"/>
+        </StackPanel>
+        <Button Grid.Column="1" Content="Auto-configure" Style="{StaticResource PrimaryButton}" VerticalAlignment="Top"
+                Command="{Binding DataContext.Navigate, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="AutoConfig"/>
+      </Grid>
+
+      <Border Style="{StaticResource Banner}" Visibility="{Binding DryRun, Converter={StaticResource B2V}}">
+        <TextBlock Style="{StaticResource Wrap}" Text="Dry run is on. Sensors are read, but fan speeds are only logged, never written."/>
+      </Border>
+      <Border Style="{StaticResource Banner}" Visibility="{Binding HasDiagnostics, Converter={StaticResource B2V}}">
+        <TextBlock Style="{StaticResource Wrap}" Text="{Binding Diagnostics, StringFormat='Hardware warning: {0}'}"/>
+      </Border>
+
+      <!-- live now -->
+      <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="0,14">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/>
+            <ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition/>
+          </Grid.ColumnDefinitions>
+          <StackPanel Style="{StaticResource KpiCell}">
+            <TextBlock Text="CPU temperature" Style="{StaticResource MutedText}"/>
+            <TextBlock Text="{Binding CpuTemp}" Style="{StaticResource Kpi}" Margin="0,4,0,0"/>
+          </StackPanel>
+          <Border Grid.Column="1" Style="{StaticResource VRule}"/>
+          <StackPanel Grid.Column="2" Style="{StaticResource KpiCell}">
+            <TextBlock Text="GPU temperature" Style="{StaticResource MutedText}"/>
+            <TextBlock Text="{Binding GpuTemp}" Style="{StaticResource Kpi}" Margin="0,4,0,0"/>
+          </StackPanel>
+          <Border Grid.Column="3" Style="{StaticResource VRule}"/>
+          <StackPanel Grid.Column="4" Style="{StaticResource KpiCell}">
+            <TextBlock Text="CPU load" Style="{StaticResource MutedText}"/>
+            <TextBlock Text="{Binding CpuLoad}" Style="{StaticResource KpiSmall}" Margin="0,4,0,0"/>
+            <TextBlock Text="{Binding CpuClock}" Style="{StaticResource Small}"/>
+          </StackPanel>
+          <Border Grid.Column="5" Style="{StaticResource VRule}"/>
+          <StackPanel Grid.Column="6" Style="{StaticResource KpiCell}">
+            <TextBlock Text="GPU load" Style="{StaticResource MutedText}"/>
+            <TextBlock Text="{Binding GpuLoad}" Style="{StaticResource KpiSmall}" Margin="0,4,0,0"/>
+          </StackPanel>
+          <Border Grid.Column="7" Style="{StaticResource VRule}"/>
+          <StackPanel Grid.Column="8" Style="{StaticResource KpiCell}">
+            <TextBlock Text="RAM" Style="{StaticResource MutedText}"/>
+            <TextBlock Text="{Binding RamLoad}" Style="{StaticResource KpiSmall}" Margin="0,4,0,0"/>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- chart -->
+      <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="24,16,24,8">
+        <StackPanel>
+          <Grid>
+            <TextBlock Text="Temperature, last 5 minutes" Style="{StaticResource H2}"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+              <Border Width="16" Height="2" Background="{StaticResource Chart1}" VerticalAlignment="Center"/>
+              <TextBlock Text="CPU" Style="{StaticResource Small}" Margin="6,0,16,0"/>
+              <Border Width="16" Height="2" Background="{StaticResource Chart2}" VerticalAlignment="Center"/>
+              <TextBlock Text="GPU" Style="{StaticResource Small}" Margin="6,0,16,0"/>
+              <Line X1="0" X2="16" Y1="1" Y2="1" Stroke="{StaticResource Text}" StrokeThickness="1" StrokeDashArray="3 2" VerticalAlignment="Center"/>
+              <TextBlock Text="{Binding TriggerC, StringFormat='{}{0:0} °C trigger'}" Style="{StaticResource Small}" Margin="6,0,0,0"/>
+            </StackPanel>
+          </Grid>
+          <app:TempPlot x:Name="Plot" Height="150" Margin="0,4,0,0"/>
+        </StackPanel>
+      </Border>
+
+      <!-- fans -->
+      <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="0,16,0,4">
+        <StackPanel>
+          <TextBlock Text="Fans" Style="{StaticResource H2}" Margin="24,0,24,6"/>
+          <Grid Margin="24,0" Height="32">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="2.4*"/><ColumnDefinition Width="1.3*"/><ColumnDefinition Width="2*"/>
+              <ColumnDefinition Width="1*"/><ColumnDefinition Width="0.8*"/><ColumnDefinition Width="1.3*"/><ColumnDefinition Width="0.9*"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="Name" Style="{StaticResource HeadCell}"/>
+            <TextBlock Grid.Column="1" Text="Kind" Style="{StaticResource HeadCell}"/>
+            <TextBlock Grid.Column="2" Text="Follows" Style="{StaticResource HeadCell}"/>
+            <TextBlock Grid.Column="3" Text="Speed" Style="{StaticResource HeadCell}" HorizontalAlignment="Right" Margin="0,0,16,0"/>
+            <TextBlock Grid.Column="4" Text="Duty" Style="{StaticResource HeadCell}" HorizontalAlignment="Right" Margin="0,0,16,0"/>
+            <TextBlock Grid.Column="5" Text="Control" Style="{StaticResource HeadCell}"/>
+          </Grid>
+          <ItemsControl ItemsSource="{Binding Fans}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <StackPanel>
+                  <Border Style="{StaticResource HRule}" Margin="24,0"/>
+                  <Grid Margin="24,0" Height="44" Style="{StaticResource NoFanRow}">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="2.4*"/><ColumnDefinition Width="1.3*"/><ColumnDefinition Width="2*"/>
+                      <ColumnDefinition Width="1*"/><ColumnDefinition Width="0.8*"/><ColumnDefinition Width="1.3*"/><ColumnDefinition Width="0.9*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{Binding Name}" Style="{StaticResource Cell}" FontWeight="Medium"/>
+                    <TextBlock Grid.Column="1" Text="{Binding Kind}" Style="{StaticResource Cell}"/>
+                    <TextBlock Grid.Column="2" Text="{Binding Source}" Style="{StaticResource Cell}"/>
+                    <TextBlock Grid.Column="3" Text="{Binding Rpm}" Style="{StaticResource Cell}" Typography.NumeralAlignment="Tabular" HorizontalAlignment="Right" Margin="0,0,16,0"/>
+                    <TextBlock Grid.Column="4" Text="{Binding Duty}" Style="{StaticResource Cell}" Typography.NumeralAlignment="Tabular" HorizontalAlignment="Right" Margin="0,0,16,0"/>
+                    <TextBlock Grid.Column="5" Text="{Binding Control}" Style="{StaticResource ControlCell}"/>
+                    <Button Grid.Column="6" Content="Test" Style="{StaticResource SecondaryButton}" Height="28" Padding="12,0" HorizontalAlignment="Left"
+                            ToolTip="Spin this fan at 100% for 10 s (other motherboard fans 30%)"
+                            Command="{Binding DataContext.TestFan, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding Id}"
+                            Visibility="{Binding Controllable, Converter={StaticResource B2V}}"/>
+                  </Grid>
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Text="{Binding TestStatus}" Style="{StaticResource Wrap}" Margin="24,8,24,4"
+                     Visibility="{Binding HasTestStatus, Converter={StaticResource B2V}}"/>
+          <TextBlock Text="{Binding FanWarnings}" Style="{StaticResource Small}" TextWrapping="Wrap" Margin="24,8,24,4"
+                     Visibility="{Binding HasFanWarnings, Converter={StaticResource B2V}}"/>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
