@@ -64,6 +64,7 @@ public sealed class AppServices : IAppServices
 
     public Settings Settings => _settings;
     public bool RunningDryRun { get; }
+    public string ControlMode => Loop.Mode;
     public IReadOnlyList<FanChannel> Fans => _backend.Fans;
     public IReadOnlyList<string> Diagnostics => _diagnostics;
 

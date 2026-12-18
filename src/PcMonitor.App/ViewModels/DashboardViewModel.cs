@@ -6,18 +6,28 @@ namespace PcMonitor.App.ViewModels;
 
 public sealed class FanRowViewModel : Observable
 {
-    private string _rpm = Fmt.Dash, _duty = Fmt.Dash, _source = Fmt.Dash;
+    private string _rpm = Fmt.Dash, _duty = Fmt.Dash, _source = Fmt.Dash, _control;
+    private bool _empty;
     public FanRowViewModel(FanChannel f)
     {
         Id = f.Id; Name = f.Name; Controllable = f.Controllable;
         Kind = f.Kind == FanKind.Gpu ? "GPU" : "Motherboard";
-        Control = f.Controllable ? "Controllable" : "Fixed speed";
+        _control = f.Controllable ? "Controllable" : Fmt.Dash; // a header without a fan is only known from its rpm
     }
     public string Id { get; }
     public string Name { get; }
     public string Kind { get; }
     public bool Controllable { get; }
-    public string Control { get; }
+    public string Control { get => _control; private set => Set(ref _control, value); }
+    /// <summary>An uncontrollable header that does not spin: nothing is plugged in.</summary>
+    public bool IsEmpty { get => _empty; private set => Set(ref _empty, value); }
+    public void SetRpm(double? rpm)
+    {
+        Rpm = Fmt.Rpm(rpm);
+        if (Controllable || rpm is null) return;
+        IsEmpty = !(rpm > 0);
+        Control = IsEmpty ? "No fan" : "Fixed speed";
+    }
     public string Source { get => _source; set => Set(ref _source, value); }
     public string Rpm { get => _rpm; set => Set(ref _rpm, value); }
     public string Duty { get => _duty; set => Set(ref _duty, value); }
@@ -26,10 +36,9 @@ public sealed class FanRowViewModel : Observable
 public sealed class DashboardViewModel : Observable
 {
     private readonly IAppServices _svc;
-    private SafetyOverride? _safety;
-    private (double, double) _safetyCfg;
-    private string _cpuTemp = Fmt.Dash, _gpuTemp = Fmt.Dash, _cpuLoad = Fmt.Dash, _cpuClock = Fmt.Dash;
-    private string _pill = StatusPill.MonitorOnly;
+    private string _cpuTemp = Fmt.Dash, _gpuTemp = Fmt.Dash, _cpuLoad = Fmt.Dash, _gpuLoad = Fmt.Dash, _ramLoad = Fmt.Dash, _cpuClock = "";
+    private string _finding = "";
+    private double? _cpuC, _gpuC;
     private int _chartVersion;
 
     public DashboardViewModel(IAppServices svc)
@@ -37,7 +46,6 @@ public sealed class DashboardViewModel : Observable
         _svc = svc;
         Fans = new ObservableCollection<FanRowViewModel>(svc.Fans.Select(f => new FanRowViewModel(f)));
         Diagnostics = string.Join(" ", svc.Diagnostics);
-        Pill = StatusPill.Choose(false, svc.RunningDryRun, svc.Profile is { Fans.Count: > 0 } && svc.Fans.Any(f => f.Controllable));
         TestFan = new RelayCommand(p => _ = TestAsync((string)p!), _ => !Testing);
         Refresh();
     }
@@ -72,10 +80,13 @@ public sealed class DashboardViewModel : Observable
     public string CpuTemp { get => _cpuTemp; private set => Set(ref _cpuTemp, value); }
     public string GpuTemp { get => _gpuTemp; private set => Set(ref _gpuTemp, value); }
     public string CpuLoad { get => _cpuLoad; private set => Set(ref _cpuLoad, value); }
+    public string GpuLoad { get => _gpuLoad; private set => Set(ref _gpuLoad, value); }
+    public string RamLoad { get => _ramLoad; private set => Set(ref _ramLoad, value); }
+    /// <summary>Small grey subline under CPU load, e.g. "at 4.30 GHz"; empty when unknown.</summary>
     public string CpuClock { get => _cpuClock; private set => Set(ref _cpuClock, value); }
-    public string Pill { get => _pill; private set { if (Set(ref _pill, value)) { Raise(nameof(PillKind)); } } }
-    /// <summary>"ok", "alert" or "neutral": picks the pill's palette.</summary>
-    public string PillKind => Pill == StatusPill.Active ? "ok" : Pill == StatusPill.Override ? "alert" : "neutral";
+    /// <summary>One line: are the fans keeping things cool, and in what mode.</summary>
+    public string FindingText { get => _finding; private set => Set(ref _finding, value); }
+    public bool FindingAlert => _svc.ControlMode == "Safety 100%";
     /// <summary>Bumps on every tick; the view redraws the plot when it changes.</summary>
     public int ChartVersion { get => _chartVersion; private set => Set(ref _chartVersion, value); }
 
@@ -84,23 +95,15 @@ public sealed class DashboardViewModel : Observable
     {
         FanWarnings = warnings is { Count: > 0 } ? string.Join(" ", warnings) : "";
         CpuTemp = Fmt.Temp(s.CpuTempC); GpuTemp = Fmt.Temp(s.GpuTempC);
-        CpuLoad = Fmt.Pct(s.CpuLoadPct); CpuClock = Fmt.Clock(s.CpuClockMhz);
-        var st = _svc.Settings;
-        if (_safety is null || _safetyCfg != (st.TriggerC, st.ReleaseC))
-        {
-            _safety = new SafetyOverride(st.TriggerC, st.ReleaseC);
-            _safetyCfg = (st.TriggerC, st.ReleaseC);
-        }
-        var ss = _safety.Update(s.CpuTempC, s.GpuTempC, DateTime.UtcNow);
-        var profile = _svc.Profile;
-        var hasFans = profile is { Fans.Count: > 0 } && _svc.Fans.Any(f => f.Controllable);
-        Pill = StatusPill.Choose(ss.CpuHot || ss.GpuHot || ss.SensorLost, _svc.RunningDryRun, hasFans);
+        CpuLoad = Fmt.Pct(s.CpuLoadPct); GpuLoad = Fmt.Pct(s.GpuLoadPct); RamLoad = Fmt.Pct(s.RamLoadPct);
+        CpuClock = s.CpuClockMhz.HasValue ? "at " + Fmt.Clock(s.CpuClockMhz) : "";
+        _cpuC = s.CpuTempC; _gpuC = s.GpuTempC;
         foreach (var row in Fans)
         {
-            s.FanRpm.TryGetValue(row.Id, out var rpm);
+            double? rpm = s.FanRpm.TryGetValue(row.Id, out var r) ? r : null;
             double? duty = duties.TryGetValue(row.Id, out var d) ? d
                 : s.FanDutyPct.TryGetValue(row.Id, out var m) ? m : null;
-            row.Rpm = Fmt.Rpm(rpm); row.Duty = Fmt.Pct(duty);
+            row.SetRpm(rpm); row.Duty = Fmt.Pct(duty);
         }
         Chart.Add(DateTime.UtcNow, s.CpuTempC, s.GpuTempC);
         ChartVersion++;
@@ -117,6 +120,11 @@ public sealed class DashboardViewModel : Observable
             row.Source = !fan.Controllable ? Fmt.Dash
                 : Fmt.Source(entry?.Source ?? DutyPlanner.DefaultSource(fan));
         }
-        Raise(nameof(DryRun)); Raise(nameof(TriggerC));
+        var st = _svc.Settings;
+        var hasCpuFan = _svc.Fans.Any(f => f.Controllable && f.Kind == FanKind.Motherboard
+            && (profile?.Fans.FirstOrDefault(e => e.FanId == f.Id)?.Source ?? DutyPlanner.DefaultSource(f)) == FanSource.Cpu);
+        FindingText = Finding.Text(_svc.ControlMode, _svc.RunningDryRun, _cpuC, _gpuC, st.TriggerC, st.ReleaseC, hasCpuFan,
+            profile is { Fans.Count: > 0 } && _svc.Fans.Any(f => f.Controllable));
+        Raise(nameof(FindingAlert)); Raise(nameof(DryRun)); Raise(nameof(TriggerC));
     }
 }

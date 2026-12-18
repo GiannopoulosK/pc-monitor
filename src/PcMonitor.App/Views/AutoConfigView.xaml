@@ -22,7 +22,11 @@
         </StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
           <Button Content="Cancel" Command="{Binding Cancel}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"/>
-          <Button Content="Start auto-configure" Command="{Binding Start}" Style="{StaticResource PrimaryButton}"/>
+          <!-- Apply is the one primary while a proposal is shown, so Start steps back to secondary -->
+          <Button Content="Start auto-configure" Command="{Binding Start}" Style="{StaticResource PrimaryButton}"
+                  Visibility="{Binding NoResult, Converter={StaticResource B2V}}"/>
+          <Button Content="Start auto-configure" Command="{Binding Start}" Style="{StaticResource SecondaryButton}"
+                  Visibility="{Binding HasResult, Converter={StaticResource B2V}}"/>
         </StackPanel>
       </Grid>
 
@@ -36,7 +40,9 @@
         <TextBlock Style="{StaticResource Wrap}" Text="{Binding Message}"/>
       </Border>
 
-      <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="24,20">
+      <TextBlock Text="{Binding NotRunText}" Style="{StaticResource MutedWrap}" Margin="0,16,0,0"
+                 Visibility="{Binding ShowNotRun, Converter={StaticResource B2V}}"/>
+      <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="24,20" Visibility="{Binding ShowProgress, Converter={StaticResource B2V}}">
         <StackPanel>
           <TextBlock Text="Progress" Style="{StaticResource H2}"/>
           <ScrollViewer x:Name="LogScroll" MaxHeight="150" Margin="0,8,0,0" VerticalScrollBarVisibility="Auto">

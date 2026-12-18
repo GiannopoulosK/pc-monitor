@@ -47,7 +47,7 @@
             <StackPanel VerticalAlignment="Center" Margin="0,8">
               <TextBlock Text="Dry run"/>
               <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" TextTrimming="None" MaxWidth="480" HorizontalAlignment="Left"
-                         Text="Reads sensors and logs intended fan speeds without writing them. The crash guard sets fans to 100% even in dry run. Takes effect the next time PC Monitor starts."/>
+                         Text="Reads sensors and logs the fan speeds it would set, without writing them. Takes effect the next time PC Monitor starts."/>
             </StackPanel>
             <CheckBox IsChecked="{Binding DryRun}" Content="On" HorizontalAlignment="Right" VerticalAlignment="Center" Width="120"/>
           </Grid>

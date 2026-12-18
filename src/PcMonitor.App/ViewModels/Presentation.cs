@@ -45,10 +45,20 @@ public sealed class ChartWindow
          _pts.Select(p => p.Cpu).ToArray(), _pts.Select(p => p.Gpu).ToArray());
 }
 
-public static class StatusPill
+/// <summary>The dashboard's one-line answer: are the fans keeping things cool, and in what mode.</summary>
+public static class Finding
 {
-    public const string Override = "Safety override: fans 100%", DryRun = "Dry run", Active = "Control active", MonitorOnly = "Monitor only";
-
-    public static string Choose(bool overrideActive, bool dryRun, bool hasProfileFans) =>
-        overrideActive ? Override : dryRun ? DryRun : hasProfileFans ? Active : MonitorOnly;
+    public static string Text(string mode, bool dryRun, double? cpuC, double? gpuC, double trigger, double release, bool hasCpuFan, bool hasProfile)
+    {
+        var hot = new[] { (Name: "CPU", T: cpuC), (Name: "GPU", T: gpuC) }.Where(x => x.T is { } t && double.IsFinite(t)).OrderByDescending(x => x.T).FirstOrDefault();
+        var text = mode switch
+        {
+            "Safety 100%" => $"Safety \u00b7 all fans at 100% until both are below {release:0} \u00b0C",
+            "Idle" => hasCpuFan ? "Quiet idle \u00b7 case fans stopped, CPU fan at its lowest stable speed"
+                                : "Quiet idle \u00b7 all fans at their lowest stable speed",
+            _ => (hasProfile ? "Normal" : "Monitor only") + " \u00b7 " + (hot.Name is null ? "no temperature reading"
+                : $"hottest is {hot.Name} at {Fmt.Temp(hot.T)}, {Math.Abs(trigger - hot.T!.Value):0} \u00b0C {(hot.T <= trigger ? "below" : "above")} the {trigger:0} \u00b0C trigger"),
+        };
+        return dryRun ? "Dry run \u00b7 " + text : text;
+    }
 }

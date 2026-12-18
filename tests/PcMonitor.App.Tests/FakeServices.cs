@@ -21,6 +21,7 @@ public sealed class FakeServices : IAppServices
 
     public Settings Settings { get; set; } = new();
     public bool RunningDryRun { get; set; } = true;
+    public string ControlMode { get; set; } = "Normal";
     public Profile? Profile { get; set; }
     public IReadOnlyList<FanChannel> Fans { get; set; } = SixFans;
     public IReadOnlyList<string> Diagnostics { get; set; } = [];

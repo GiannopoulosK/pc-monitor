@@ -37,7 +37,6 @@ static class Program
         var svc = new FakeServices
         {
             Fans = fans, Profile = profile, RunningDryRun = false,
-            Diagnostics = ["Intel Core i7-8700 and NVIDIA GeForce RTX 3060 detected."],
             Result = new AutoConfigResult(true, profile,
                 [], ["Fan #1: raised the first point from 18% to the 22% stall duty.",
                      "Fan #3 runs at a fixed speed; set that header to PWM or DC mode in BIOS to control it. It is not in the profile."], null),
@@ -58,19 +57,23 @@ static class Program
         vm.Dashboard.OnTick(snap, new Dictionary<string, double>());
         vm.Settings.GetType(); // touch so settings load before the first render
 
-        var shots = new (string Name, Action Prep)[]
+        void Mode(string m) { svc.ControlMode = m; vm.Dashboard.Refresh(); }
+        var shots = new (string Name, Action Prep, int H)[]
         {
-            ("dashboard", () => vm.Page = "Dashboard"),
-            ("autoconfig-idle", () => vm.Page = "AutoConfig"),
-            ("autoconfig-result", () => { vm.Page = "AutoConfig"; vm.AutoConfig.Show(svc.Result); }),
-            ("settings", () => vm.Page = "Settings"),
+            ("dashboard", () => vm.Page = "Dashboard", 780),
+            ("dashboard-tall", () => vm.Page = "Dashboard", 1000),
+            ("dashboard-idle", () => { vm.Page = "Dashboard"; Mode("Idle"); }, 1000),
+            ("dashboard-safety", () => { vm.Page = "Dashboard"; Mode("Safety 100%"); }, 1000),
+            ("autoconfig-idle", () => { Mode("Normal"); vm.Page = "AutoConfig"; }, 780),
+            ("autoconfig-result", () => { vm.Page = "AutoConfig"; vm.AutoConfig.Show(svc.Result); }, 780),
+            ("settings", () => vm.Page = "Settings", 780),
         };
         var n = 0;
-        foreach (var (name, prep) in shots)
+        foreach (var (name, prep, h) in shots)
         {
             prep();
             var path = System.IO.Path.Combine(dir, $"{++n:00}-{name}.png");
-            Render(root, path);
+            Render(root, path, h);
             Console.WriteLine(path);
         }
         app.Shutdown();
@@ -78,9 +81,9 @@ static class Program
 
     static void Pump() => Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
 
-    static void Render(FrameworkElement root, string path)
+    static void Render(FrameworkElement root, string path, int H)
     {
-        const int W = 1200, H = 780;
+        const int W = 1200;
         // Root stays inside its Window so the Window.Resources data templates still apply.
         root.Measure(new Size(W, H)); root.Arrange(new Rect(0, 0, W, H));
         root.UpdateLayout(); Pump(); root.UpdateLayout(); Pump();

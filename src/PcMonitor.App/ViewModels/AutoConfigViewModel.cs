@@ -27,6 +27,7 @@ public sealed class AutoConfigViewModel : Observable
         Cancel = new RelayCommand(_ => _cts?.Cancel(), _ => Running);
         Apply = new RelayCommand(_ => ApplyResult(), _ => CanApply);
         Discard = new RelayCommand(_ => Clear("Discarded. The current profile is unchanged."), _ => HasResult);
+        Log.CollectionChanged += (_, _) => Raise(nameof(ShowProgress));
     }
 
     public ObservableCollection<string> Log { get; } = new();
@@ -40,8 +41,13 @@ public sealed class AutoConfigViewModel : Observable
     public bool Running { get => _running; private set { if (Set(ref _running, value)) Changed(); } }
     public string? Error { get => _error; private set { Set(ref _error, value); Raise(nameof(HasError)); } }
     public string? Message { get => _message; private set { Set(ref _message, value); Raise(nameof(HasMessage)); } }
+    /// <summary>The progress panel appears once a run starts; before that a single grey line stands in.</summary>
+    public bool ShowProgress => Running || Log.Count > 0;
+    public bool ShowNotRun => !ShowProgress;
+    public string NotRunText => "Not run yet. Takes about 8 minutes; fans run at 100% during the tests.";
     public bool HasError => !string.IsNullOrEmpty(Error);
     public bool HasMessage => !string.IsNullOrEmpty(Message);
+    public bool NoResult => !HasResult;
     public bool HasResult => _result is { Ok: true };
     public bool HasNotes => Notes.Count > 0;
     public bool CanApply => _result is { Ok: true, Proposed.Fans.Count: > 0 } && !DryRun;
@@ -55,7 +61,7 @@ public sealed class AutoConfigViewModel : Observable
     public bool ShowDryRunText => HasResult && DryRun;
     public double TriggerC => _svc.Settings.TriggerC;
 
-    private void Changed() { Start.Changed(); Cancel.Changed(); Apply.Changed(); Discard.Changed(); Raise(nameof(HasResult)); Raise(nameof(CanApply)); Raise(nameof(ShowEmptyText)); Raise(nameof(ShowDryRunText)); }
+    private void Changed() { Start.Changed(); Cancel.Changed(); Apply.Changed(); Discard.Changed(); Raise(nameof(HasResult)); Raise(nameof(NoResult)); Raise(nameof(CanApply)); Raise(nameof(ShowProgress)); Raise(nameof(ShowNotRun)); Raise(nameof(ShowEmptyText)); Raise(nameof(ShowDryRunText)); }
 
     private void Clear(string? message)
     {

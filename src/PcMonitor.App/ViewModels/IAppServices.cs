@@ -12,6 +12,8 @@ public interface IAppServices
     bool RunningDryRun { get; }
     /// <summary>The active profile with settings source overrides applied.</summary>
     Profile? Profile { get; }
+    /// <summary>The control loop's current mode: "Normal", "Idle" or "Safety 100%".</summary>
+    string ControlMode { get; }
     IReadOnlyList<FanChannel> Fans { get; }
     IReadOnlyList<string> Diagnostics { get; }
     void SaveSettings(Settings s);

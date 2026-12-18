@@ -30,10 +30,19 @@ public class PresentationTests
     }
 
     [Theory]
-    [InlineData(true, true, true, "Safety override: fans 100%")]
-    [InlineData(false, true, true, "Dry run")]
-    [InlineData(false, false, true, "Control active")]
-    [InlineData(false, false, false, "Monitor only")]
-    public void Pill_choice(bool ov, bool dry, bool prof, string expected) =>
-        Assert.Equal(expected, StatusPill.Choose(ov, dry, prof));
+    [InlineData("Normal", false, true, "Normal \u00b7 hottest is CPU at 47 \u00b0C, 13 \u00b0C below the 60 \u00b0C trigger")]
+    [InlineData("Normal", true, true, "Dry run \u00b7 Normal \u00b7 hottest is CPU at 47 \u00b0C, 13 \u00b0C below the 60 \u00b0C trigger")]
+    [InlineData("Normal", false, false, "Monitor only \u00b7 hottest is CPU at 47 \u00b0C, 13 \u00b0C below the 60 \u00b0C trigger")]
+    [InlineData("Idle", false, true, "Quiet idle \u00b7 case fans stopped, CPU fan at its lowest stable speed")]
+    [InlineData("Safety 100%", false, true, "Safety \u00b7 all fans at 100% until both are below 57 \u00b0C")]
+    public void Finding_line(string mode, bool dry, bool prof, string expected) =>
+        Assert.Equal(expected, Finding.Text(mode, dry, 47, 41, 60, 57, true, prof));
+
+    [Fact]
+    public void Finding_line_variants()
+    {
+        Assert.Equal("Quiet idle \u00b7 all fans at their lowest stable speed", Finding.Text("Idle", false, 40, 40, 60, 57, false, true));
+        Assert.Equal("Normal \u00b7 hottest is GPU at 52 \u00b0C, 8 \u00b0C below the 60 \u00b0C trigger", Finding.Text("Normal", false, 47, 52, 60, 57, true, true));
+        Assert.Equal("Normal \u00b7 no temperature reading", Finding.Text("Normal", false, null, null, 60, 57, true, true));
+    }
 }

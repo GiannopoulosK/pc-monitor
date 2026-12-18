@@ -15,19 +15,14 @@
       <Setter Property="CornerRadius" Value="{StaticResource RadiusCard}"/>
       <Setter Property="Padding" Value="16,12"/><Setter Property="Margin" Value="0,12,0,0"/>
     </Style>
-    <Style x:Key="PillStyle" TargetType="Border" BasedOn="{StaticResource PillBorder}">
+    <Style x:Key="FindingText" TargetType="TextBlock" BasedOn="{StaticResource Wrap}">
+      <Setter Property="FontSize" Value="15"/><Setter Property="Margin" Value="0,6,0,0"/>
       <Style.Triggers>
-        <DataTrigger Binding="{Binding PillKind}" Value="ok"><Setter Property="Background" Value="{StaticResource PillOkBg}"/></DataTrigger>
-        <DataTrigger Binding="{Binding PillKind}" Value="alert"><Setter Property="Background" Value="{StaticResource PillAlertBg}"/></DataTrigger>
+        <DataTrigger Binding="{Binding FindingAlert}" Value="True"><Setter Property="Foreground" Value="{StaticResource ErrorInk}"/></DataTrigger>
       </Style.Triggers>
     </Style>
-    <Style x:Key="PillText" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-      <Setter Property="FontSize" Value="12"/><Setter Property="FontWeight" Value="Medium"/>
-      <Setter Property="Foreground" Value="{StaticResource PillNeutralInk}"/>
-      <Style.Triggers>
-        <DataTrigger Binding="{Binding PillKind}" Value="ok"><Setter Property="Foreground" Value="{StaticResource PillOkInk}"/></DataTrigger>
-        <DataTrigger Binding="{Binding PillKind}" Value="alert"><Setter Property="Foreground" Value="{StaticResource PillAlertInk}"/></DataTrigger>
-      </Style.Triggers>
+    <Style x:Key="NoFanRow" TargetType="Grid">
+      <Style.Triggers><DataTrigger Binding="{Binding IsEmpty}" Value="True"><Setter Property="Opacity" Value="0.5"/></DataTrigger></Style.Triggers>
     </Style>
     <Style x:Key="ControlCell" TargetType="TextBlock" BasedOn="{StaticResource Cell}">
       <Style.Triggers>
@@ -47,20 +42,15 @@
       <Grid>
         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
         <StackPanel>
-          <StackPanel Orientation="Horizontal">
-            <TextBlock Text="PC Monitor" Style="{StaticResource H1}" VerticalAlignment="Center"/>
-            <Border Style="{StaticResource PillStyle}" Margin="12,0,0,0">
-              <TextBlock Text="{Binding Pill}" Style="{StaticResource PillText}"/>
-            </Border>
-          </StackPanel>
-
+          <TextBlock Text="Dashboard" Style="{StaticResource H1}"/>
+          <TextBlock Text="{Binding FindingText}" Style="{StaticResource FindingText}"/>
         </StackPanel>
         <Button Grid.Column="1" Content="Auto-configure" Style="{StaticResource PrimaryButton}" VerticalAlignment="Top"
                 Command="{Binding DataContext.Navigate, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="AutoConfig"/>
       </Grid>
 
       <Border Style="{StaticResource Banner}" Visibility="{Binding DryRun, Converter={StaticResource B2V}}">
-        <TextBlock Style="{StaticResource Wrap}" Text="Dry run is on. Sensors are read, but fan speeds are only logged, never written. The crash guard still sets fans to 100% if the app dies."/>
+        <TextBlock Style="{StaticResource Wrap}" Text="Dry run is on. Sensors are read, but fan speeds are only logged, never written."/>
       </Border>
       <Border Style="{StaticResource Banner}" Visibility="{Binding HasDiagnostics, Converter={StaticResource B2V}}">
         <TextBlock Style="{StaticResource Wrap}" Text="{Binding Diagnostics, StringFormat='Hardware warning: {0}'}"/>
@@ -71,7 +61,7 @@
         <Grid>
           <Grid.ColumnDefinitions>
             <ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/>
-            <ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition/>
+            <ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition/>
           </Grid.ColumnDefinitions>
           <StackPanel Style="{StaticResource KpiCell}">
             <TextBlock Text="CPU temperature" Style="{StaticResource MutedText}"/>
@@ -85,12 +75,18 @@
           <Border Grid.Column="3" Style="{StaticResource VRule}"/>
           <StackPanel Grid.Column="4" Style="{StaticResource KpiCell}">
             <TextBlock Text="CPU load" Style="{StaticResource MutedText}"/>
-            <TextBlock Text="{Binding CpuLoad}" Style="{StaticResource Kpi}" Margin="0,4,0,0"/>
+            <TextBlock Text="{Binding CpuLoad}" Style="{StaticResource KpiSmall}" Margin="0,4,0,0"/>
+            <TextBlock Text="{Binding CpuClock}" Style="{StaticResource Small}"/>
           </StackPanel>
           <Border Grid.Column="5" Style="{StaticResource VRule}"/>
           <StackPanel Grid.Column="6" Style="{StaticResource KpiCell}">
-            <TextBlock Text="CPU clock" Style="{StaticResource MutedText}"/>
-            <TextBlock Text="{Binding CpuClock}" Style="{StaticResource Kpi}" Margin="0,4,0,0"/>
+            <TextBlock Text="GPU load" Style="{StaticResource MutedText}"/>
+            <TextBlock Text="{Binding GpuLoad}" Style="{StaticResource KpiSmall}" Margin="0,4,0,0"/>
+          </StackPanel>
+          <Border Grid.Column="7" Style="{StaticResource VRule}"/>
+          <StackPanel Grid.Column="8" Style="{StaticResource KpiCell}">
+            <TextBlock Text="RAM" Style="{StaticResource MutedText}"/>
+            <TextBlock Text="{Binding RamLoad}" Style="{StaticResource KpiSmall}" Margin="0,4,0,0"/>
           </StackPanel>
         </Grid>
       </Border>
@@ -134,7 +130,7 @@
               <DataTemplate>
                 <StackPanel>
                   <Border Style="{StaticResource HRule}" Margin="24,0"/>
-                  <Grid Margin="24,0" Height="44">
+                  <Grid Margin="24,0" Height="44" Style="{StaticResource NoFanRow}">
                     <Grid.ColumnDefinitions>
                       <ColumnDefinition Width="2.4*"/><ColumnDefinition Width="1.3*"/><ColumnDefinition Width="2*"/>
                       <ColumnDefinition Width="1*"/><ColumnDefinition Width="0.8*"/><ColumnDefinition Width="1.3*"/><ColumnDefinition Width="0.9*"/>
@@ -142,8 +138,8 @@
                     <TextBlock Text="{Binding Name}" Style="{StaticResource Cell}" FontWeight="Medium"/>
                     <TextBlock Grid.Column="1" Text="{Binding Kind}" Style="{StaticResource Cell}"/>
                     <TextBlock Grid.Column="2" Text="{Binding Source}" Style="{StaticResource Cell}"/>
-                    <TextBlock Grid.Column="3" Text="{Binding Rpm}" Style="{StaticResource Cell}" HorizontalAlignment="Right" Margin="0,0,16,0"/>
-                    <TextBlock Grid.Column="4" Text="{Binding Duty}" Style="{StaticResource Cell}" HorizontalAlignment="Right" Margin="0,0,16,0"/>
+                    <TextBlock Grid.Column="3" Text="{Binding Rpm}" Style="{StaticResource Cell}" Typography.NumeralAlignment="Tabular" HorizontalAlignment="Right" Margin="0,0,16,0"/>
+                    <TextBlock Grid.Column="4" Text="{Binding Duty}" Style="{StaticResource Cell}" Typography.NumeralAlignment="Tabular" HorizontalAlignment="Right" Margin="0,0,16,0"/>
                     <TextBlock Grid.Column="5" Text="{Binding Control}" Style="{StaticResource ControlCell}"/>
                     <Button Grid.Column="6" Content="Test" Style="{StaticResource SecondaryButton}" Height="28" Padding="12,0" HorizontalAlignment="Left"
                             ToolTip="Spin this fan at 100% for 10 s (other motherboard fans 30%)"
