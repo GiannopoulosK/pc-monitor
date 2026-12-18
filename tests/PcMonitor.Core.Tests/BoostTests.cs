@@ -89,6 +89,17 @@ public class BoostControllerTests : IDisposable
     }
 
     [Fact]
+    public void Cpu_boost_off_keeps_the_power_plan()
+    {
+        _s = new Settings(BoostCpu: false);
+        var c = Make();
+        c.Tick(Game, false, At(0)); c.Tick(Game, false, At(5));
+        Assert.NotNull(c.Active);
+        Assert.DoesNotContain(_hw.Calls, x => x.StartsWith("plan "));
+        Assert.Contains("prio 42 AboveNormal", _hw.Calls);
+    }
+
+    [Fact]
     public void A_gap_resets_the_enter_timer()
     {
         var c = Make();

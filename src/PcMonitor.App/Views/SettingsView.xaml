@@ -70,9 +70,18 @@
             <StackPanel VerticalAlignment="Center" Margin="0,8">
               <TextBlock Text="Boost while gaming or running a local LLM"/>
               <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" TextTrimming="None" MaxWidth="480" HorizontalAlignment="Left"
-                         Text="Switches Windows to the High performance plan and raises the priority of the game or model. Everything is put back 30 s after it stops, or if PC Monitor crashes."/>
+                         Text="Raises the priority of the game or model, plus the CPU and GPU options below. Everything is put back 30 s after it stops, or if PC Monitor crashes."/>
             </StackPanel>
             <CheckBox IsChecked="{Binding Boost}" Content="On" HorizontalAlignment="Right" VerticalAlignment="Center" Width="120"/>
+          </Grid>
+          <Border Style="{StaticResource HRule}"/>
+          <Grid MinHeight="56">
+            <StackPanel VerticalAlignment="Center" Margin="0,8">
+              <TextBlock Text="CPU and RAM boost"/>
+              <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" TextTrimming="None" MaxWidth="480" HorizontalAlignment="Left"
+                         Text="Switches Windows to the High performance plan: the CPU never drops below full speed and turbo runs at its most aggressive. Safe on every PC; no overclock driver. RAM speed is set at boot: for full speed, turn on XMP (Intel) or EXPO (AMD) in the BIOS."/>
+            </StackPanel>
+            <CheckBox IsChecked="{Binding BoostCpu}" Content="On" HorizontalAlignment="Right" VerticalAlignment="Center" Width="120"/>
           </Grid>
           <Border Style="{StaticResource HRule}"/>
           <Grid MinHeight="56">

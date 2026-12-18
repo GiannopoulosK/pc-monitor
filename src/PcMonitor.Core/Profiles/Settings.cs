@@ -7,4 +7,4 @@ public record Settings(double TriggerC = 60, double ReleaseC = 57, string Ollama
     IReadOnlyDictionary<string, string>? FanNames = null,
     bool QuietIdle = true, double IdleLoadPct = 40, double IdleTempC = 45, double IdleExitTempC = 48, int IdleHoldSeconds = 60,
     bool Boost = true, bool BoostGpuOverclock = true, double BoostGpuTempLimitC = 75, int BoostMaxCoreMhz = 100, int BoostMaxMemMhz = 500,
-    IReadOnlyList<string>? FanOrder = null, bool UseLlm = true);
+    IReadOnlyList<string>? FanOrder = null, bool UseLlm = true, bool BoostCpu = true);
