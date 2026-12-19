@@ -101,7 +101,7 @@
     <ContentControl Grid.Column="1" Content="{Binding Current}"/>
    </Grid>
     <!-- Mint rim inside the rounded clip, so the corners glow too (the halo window sits behind). -->
-    <Border x:Name="Rim" Grid.RowSpan="2" IsHitTestVisible="False" CornerRadius="22" BorderThickness="1.5" Margin="0.5" BorderBrush="#CC3DDC97"/>
+    <Border x:Name="Rim" Grid.RowSpan="2" IsHitTestVisible="False" CornerRadius="22" BorderThickness="1.5" BorderBrush="#CC3DDC97"/>
    </Grid>
   </Border>
 </Window>
