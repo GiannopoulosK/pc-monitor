@@ -270,4 +270,36 @@
     <Setter Property="CornerRadius" Value="12"/><Setter Property="Padding" Value="10,3"/><Setter Property="VerticalAlignment" Value="Center"/>
     <Setter Property="Background" Value="{StaticResource PillNeutralBg}"/>
   </Style>
+  <!-- Menus: the TextBlock style above turns menu text light, so the menu itself must be dark. -->
+  <Style TargetType="ContextMenu">
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ContextMenu">
+          <Border Background="{StaticResource RaisedSolid}" BorderBrush="{StaticResource Control}" BorderThickness="1" CornerRadius="12" Padding="4">
+            <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"/>
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+  <Style TargetType="MenuItem">
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="MenuItem">
+          <Border x:Name="b" Background="Transparent" CornerRadius="8" Padding="12,7" MinWidth="150">
+            <ContentPresenter ContentSource="Header" RecognizesAccessKey="True"/>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="b" Property="Background" Value="{StaticResource PillOkBg}"/></Trigger>
+            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.45"/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+  <Style x:Key="{x:Static MenuItem.SeparatorStyleKey}" TargetType="Separator">
+    <Setter Property="Template">
+      <Setter.Value><ControlTemplate TargetType="Separator"><Border Height="1" Margin="12,4" Background="{StaticResource Control}"/></ControlTemplate></Setter.Value>
+    </Setter>
+  </Style>
 </ResourceDictionary>
