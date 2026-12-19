@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>pc-monitor</AssemblyName>
+    <RootNamespace>PcMonitor.Linux</RootNamespace>
+    <DefineConstants>$(DefineConstants);PCM_LINUX</DefineConstants>
+    <NoWarn>$(NoWarn);CS9107;CS0169</NoWarn>
+    <InvariantGlobalization>true</InvariantGlobalization><!-- no libicu needed -->
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="PcMonitor.Linux.Tests" />
+    <ProjectReference Include="..\PcMonitor.Core\PcMonitor.Core.csproj" />
+    <!-- Shared with the Windows app as source: those projects only build for Windows. -->
+    <Compile Include="..\PcMonitor.Hardware\NvmlGpu.cs;..\PcMonitor.Hardware\DryRunBackend.cs;..\PcMonitor.Hardware\DryRunBoostBackend.cs" LinkBase="Shared" />
+    <Compile Include="..\PcMonitor.App\AppServices.cs;..\PcMonitor.App\ViewModels\*.cs" LinkBase="Shared" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.2" />
+  </ItemGroup>
+</Project>

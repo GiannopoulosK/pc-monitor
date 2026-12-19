@@ -18,7 +18,7 @@ public static class WorkloadDetector
             if (p.Path is null) continue;
             foreach (var root in steamCommon)
             {
-                var prefix = root.TrimEnd('\\', '/') + "\\";
+                var prefix = root.TrimEnd('\\', '/') + (root.StartsWith('/') ? "/" : "\\"); // Linux or Windows folder
                 if (!p.Path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
                 var folder = p.Path[prefix.Length..].Split('\\', '/')[0];
                 if (folder.Length == 0 || p.Path.Length == prefix.Length + folder.Length) continue; // a file directly in common

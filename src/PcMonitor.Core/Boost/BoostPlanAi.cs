@@ -9,7 +9,7 @@ namespace PcMonitor.Core.Boost;
 public static class BoostPlanAi
 {
     public const string System =
-        "You tune a modest GPU boost for one specific Windows PC. Stay inside the limits given. Answer only with the requested JSON.";
+        "You tune a modest GPU boost for one specific PC. Stay inside the limits given. Answer only with the requested JSON.";
 
     public static JsonElement Schema { get; } = JsonDocument.Parse(
         """{"type":"object","properties":{"coreOffsetMhz":{"type":"number"},"memOffsetMhz":{"type":"number"},"powerPct":{"type":"number"},"priority":{"type":"string"},"reason":{"type":"string"}},"required":["coreOffsetMhz","memOffsetMhz","powerPct","priority","reason"]}""").RootElement.Clone();

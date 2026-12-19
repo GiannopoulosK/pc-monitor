@@ -12,6 +12,8 @@ public interface IHardwareBackend : IDisposable
 {
     IReadOnlyList<FanChannel> Fans { get; }
     SensorSnapshot Read();
+    /// <summary>False when this PC has no GPU sensor, or its laptop GPU is asleep; true keeps "no GPU temperature" a fault.</summary>
+    bool HasGpu => true;
     void SetDuty(string fanId, double pct);   // 0..100
     void RestoreDefault(string fanId);        // back to BIOS/driver control
 }

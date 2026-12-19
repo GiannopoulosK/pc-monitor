@@ -104,7 +104,9 @@ public sealed class ControlLoop : IDisposable
             try
             {
                 var s = _settings();
-                var snap = _hw.Read();
+                var raw = _hw.Read();
+                // No GPU in the PC (or a laptop GPU that is asleep) is not a lost sensor: the CPU decides alone.
+                var snap = _hw.HasGpu ? raw : raw with { GpuTempC = raw.CpuTempC, GpuLoadPct = raw.GpuLoadPct ?? 0 };
                 var now = _time.GetUtcNow();
 
                 if (_safety is null || _safetyCfg != (s.TriggerC, s.ReleaseC))
@@ -149,7 +151,7 @@ public sealed class ControlLoop : IDisposable
                 // A stale heartbeat lets the external guard restore BIOS control, which is safe; don't fail the tick.
                 try { File.WriteAllText(_heartbeatPath, now.UtcTicks.ToString()); }
                 catch (Exception e) { _log?.Invoke("Heartbeat write failed: " + e.Message); }
-                try { Ticked?.Invoke(snap, duties); }
+                try { Ticked?.Invoke(raw, duties); }
                 catch (Exception e) { _log?.Invoke("Ticked handler failed: " + e.Message); }
             }
             catch (Exception e)

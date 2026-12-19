@@ -8,6 +8,9 @@ using PcMonitor.Core.Hardware;
 using PcMonitor.Core.Llm;
 using PcMonitor.Core.Profiles;
 using PcMonitor.Hardware;
+#if PCM_LINUX
+using PcMonitor.Linux.Hw;
+#endif
 
 namespace PcMonitor.App;
 
@@ -41,6 +44,12 @@ public sealed class AppServices : IAppServices
     private int _boostBusy, _askBusy;
 
     public ControlLoop Loop { get; }
+#if PCM_LINUX
+    private readonly HelperClient _helper = new();
+    private readonly string _hardware;
+#else
+    private readonly string _hardware = "Intel i7-8700 (6 cores, locked multiplier), NVIDIA RTX 3060 12 GB";
+#endif
     private double? _gpuLoad; // from the fan loop; gates the LLM boost
     private const double LlmBusyGpuPct = 30;
 
@@ -59,7 +68,14 @@ public sealed class AppServices : IAppServices
         _settings = _store.LoadSettings();
         _profile = _store.Load(_settings.TriggerC);
 
+#if PCM_LINUX
+        var root = Environment.GetEnvironmentVariable("PCMONITOR_ROOT"); // a folder with made-up sensors, to try the app without hardware
+        var lhm = root is not null ? new LinuxBackend(root, _settings.FanNames, log: Log)
+            : new LinuxBackend("/", _settings.FanNames, _helper.Send, _settings.DryRun || _helper.Send("ping") is null, log: Log);
+        _hardware = lhm.Describe();
+#else
         var lhm = new LhmBackend(_settings.FanNames);
+#endif
         _diagnostics = lhm.Diagnostics;
         _backend = _settings.DryRun ? new DryRunBackend(lhm, DryLog) : lhm;
         RunningDryRun = _settings.DryRun;
@@ -70,8 +86,12 @@ public sealed class AppServices : IAppServices
         Loop = new ControlLoop(_backend, () => Profile, () => _settings, _heartbeat, TimeProvider.System, Log);
         Loop.Ticked += (snap, _) => _gpuLoad = snap.GpuLoadPct;
         Loop.Start();
-        var winBoost = new WindowsBoostBackend(Log);
-        _boostHw = _settings.DryRun ? new DryRunBoostBackend(winBoost, DryLog) : winBoost;
+#if PCM_LINUX
+        var realBoost = new LinuxBoostBackend(_helper.Send, log: Log);
+#else
+        var realBoost = new WindowsBoostBackend(Log);
+#endif
+        _boostHw = _settings.DryRun ? new DryRunBoostBackend(realBoost, DryLog) : realBoost;
         _boostProfiles = new BoostProfiles(_folder);
         _boost = new BoostController(_boostHw, BoostMarker.PathIn(_folder), () => _settings, PlanFor, Log);
         try // an earlier run that died mid-boost left the originals here; always restore for real, even in dry run
@@ -80,12 +100,12 @@ public sealed class AppServices : IAppServices
             if (marker is not null)
             {
                 Log("Boost: restoring the originals from an earlier run.");
-                if (marker.Restore(winBoost, Log)) File.Delete(BoostMarker.PathIn(_folder));
+                if (marker.Restore(realBoost, Log)) File.Delete(BoostMarker.PathIn(_folder));
             }
         }
         catch (Exception e) { Log("Boost recovery failed: " + e.Message); }
         _boostTimer = new Timer(_ => BoostTick(), null, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(2));
-        if (!_settings.DryRun) _guardTimer = new Timer(_ => WatchGuard(), null, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5));
+        if (!_settings.DryRun) _guardTimer = new Timer(_ => WatchGuard(), null, TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(3));
     }
 
     public Settings Settings => _settings;
@@ -160,7 +180,7 @@ public sealed class AppServices : IAppServices
             {
                 var gpu = _boostHw.ReadGpu();
                 int defW = (gpu?.DefaultPowerMw ?? 0) / 1000, maxW = (gpu?.MaxPowerMw ?? 0) / 1000;
-                var hw = $"Intel i7-8700 (6 cores, locked multiplier), NVIDIA RTX 3060 12 GB, GPU power limit {defW} W default and {maxW} W maximum";
+                var hw = $"{_hardware}, GPU power limit {defW} W default and {maxW} W maximum";
                 var reply = await new OllamaClient(_http, s.OllamaUrl, s.Model).GenerateAsync(
                     BoostPlanAi.Prompt(game, hw, s), BoostPlanAi.Schema, BoostPlanAi.System, CancellationToken.None);
                 var plan = BoostPlanAi.Parse(reply, BoostPlan.Default.Clamp(s, defW, maxW), s, defW, maxW);
@@ -172,12 +192,21 @@ public sealed class AppServices : IAppServices
         });
     }
 
+#if PCM_LINUX
+    public bool IsAutostartInstalled() => LinuxAutostart.IsInstalled();
+
+    public void SetAutostart(bool on)
+    {
+        if (on) LinuxAutostart.Install(Environment.ProcessPath!); else LinuxAutostart.Uninstall();
+    }
+#else
     public bool IsAutostartInstalled() => Autostart.IsInstalled();
 
     public void SetAutostart(bool on)
     {
         if (on) Autostart.Install(Environment.ProcessPath!); else Autostart.Uninstall();
     }
+#endif
 
     public Task<AutoConfigResult> RunAutoConfigAsync(IProgress<string> progress, CancellationToken ct)
     {
@@ -253,6 +282,16 @@ public sealed class AppServices : IAppServices
 
     // --- guard process ---
 
+#if PCM_LINUX
+    // The root helper is the guard and is already running. It lets go of the fans after 10 s of silence,
+    // so tell it we are alive, but only while the fan loop itself is (its heartbeat file is fresh).
+    private static void LaunchGuard() { }
+
+    private void WatchGuard()
+    {
+        if (!_exiting && DateTime.UtcNow - File.GetLastWriteTimeUtc(_heartbeat) < TimeSpan.FromSeconds(5)) _helper.Send("ping");
+    }
+#else
     private void LaunchGuard()
     {
         try
@@ -280,6 +319,7 @@ public sealed class AppServices : IAppServices
         }
         catch (Exception e) { Log("Guard watch failed: " + e.Message); }
     }
+#endif
 
     // --- exit paths ---
 
