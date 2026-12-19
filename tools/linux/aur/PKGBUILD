@@ -1,0 +1,47 @@
+# Maintainer: arisgk3 <https://github.com/arisgk3>
+pkgname=pc-monitor-git
+pkgver=r76.395db7f
+pkgrel=1
+pkgdesc='Temperature monitor and fan controller with automatic fan curves (not yet tested on real hardware)'
+arch=('x86_64')
+url='https://github.com/arisgk3/pc-monitor'
+license=('MIT')
+depends=('dotnet-runtime-10.0' 'fontconfig' 'libice' 'libsm' 'libx11' 'libxcursor' 'libxext' 'libxi' 'libxrandr')
+makedepends=('dotnet-sdk-10.0' 'git')
+optdepends=('lm_sensors: find the fan chip on desktop boards'
+            'nvidia-utils: NVIDIA temperatures, fans and GPU boost'
+            'ollama: fan curves from a local language model'
+            'power-profiles-daemon: CPU performance profile during boost')
+provides=('pc-monitor')
+conflicts=('pc-monitor')
+install=pc-monitor.install
+options=('!strip' '!debug')
+source=('pc-monitor::git+https://github.com/arisgk3/pc-monitor.git#branch=linux')
+sha256sums=('SKIP')
+
+pkgver() {
+  cd pc-monitor
+  printf 'r%s.%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short=7 HEAD)"
+}
+
+build() {
+  cd pc-monitor
+  export DOTNET_CLI_HOME="$srcdir" NUGET_PACKAGES="$srcdir/nuget" DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
+  dotnet publish src/PcMonitor.Linux -c Release -r linux-x64 --no-self-contained \
+    -p:DebugType=none --disable-build-servers -o "$srcdir/app"
+}
+
+package() {
+  install -d "$pkgdir/usr/lib" "$pkgdir/usr/bin"
+  cp -r app "$pkgdir/usr/lib/pc-monitor"
+  # Only root may change what the root helper runs.
+  chmod -R u=rwX,go=rX "$pkgdir/usr/lib/pc-monitor"
+  chmod 755 "$pkgdir/usr/lib/pc-monitor/pc-monitor"
+  ln -s /usr/lib/pc-monitor/pc-monitor "$pkgdir/usr/bin/pc-monitor"
+  cd pc-monitor
+  install -Dm644 tools/linux/pc-monitor-helper@.service -t "$pkgdir/usr/lib/systemd/system"
+  install -Dm644 tools/linux/pc-monitor.desktop -t "$pkgdir/usr/share/applications"
+  install -Dm644 tools/linux/pc-monitor.svg -t "$pkgdir/usr/share/icons/hicolor/scalable/apps"
+  install -Dm644 docs/linux.md -t "$pkgdir/usr/share/doc/$pkgname"
+  install -Dm644 LICENSE -t "$pkgdir/usr/share/licenses/$pkgname"
+}

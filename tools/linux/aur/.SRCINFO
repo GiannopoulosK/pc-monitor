@@ -1,0 +1,31 @@
+pkgbase = pc-monitor-git
+	pkgdesc = Temperature monitor and fan controller with automatic fan curves (not yet tested on real hardware)
+	pkgver = r76.395db7f
+	pkgrel = 1
+	url = https://github.com/arisgk3/pc-monitor
+	install = pc-monitor.install
+	arch = x86_64
+	license = MIT
+	makedepends = dotnet-sdk-10.0
+	makedepends = git
+	depends = dotnet-runtime-10.0
+	depends = fontconfig
+	depends = libice
+	depends = libsm
+	depends = libx11
+	depends = libxcursor
+	depends = libxext
+	depends = libxi
+	depends = libxrandr
+	optdepends = lm_sensors: find the fan chip on desktop boards
+	optdepends = nvidia-utils: NVIDIA temperatures, fans and GPU boost
+	optdepends = ollama: fan curves from a local language model
+	optdepends = power-profiles-daemon: CPU performance profile during boost
+	provides = pc-monitor
+	conflicts = pc-monitor
+	options = !strip
+	options = !debug
+	source = pc-monitor::git+https://github.com/arisgk3/pc-monitor.git#branch=linux
+	sha256sums = SKIP
+
+pkgname = pc-monitor-git

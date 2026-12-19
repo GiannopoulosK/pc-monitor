@@ -1,0 +1,19 @@
+post_install() {
+  cat <<'M'
+==> PC Monitor has not been tested on real hardware yet. Read
+    /usr/share/doc/pc-monitor-git/linux.md before letting it move your fans.
+==> Start the fan helper for your own account (run as yourself, not as root):
+      sudo systemctl enable --now pc-monitor-helper@$(id -u)
+==> It starts in dry run. Check the sensors first: pc-monitor --status
+M
+}
+
+post_upgrade() {
+  systemctl daemon-reload 2>/dev/null || true
+  systemctl try-restart 'pc-monitor-helper@*.service' 2>/dev/null || true
+}
+
+# Stopping the helper hands the fans back to automatic.
+pre_remove() {
+  systemctl stop 'pc-monitor-helper@*.service' 2>/dev/null || true
+}
