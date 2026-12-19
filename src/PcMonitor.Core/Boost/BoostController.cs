@@ -67,7 +67,8 @@ public sealed class BoostController(IBoostBackend hw, string markerPath, Func<Se
                 catch (Exception e)
                 {
                     log?.Invoke("Boost: no High performance plan (" + e.Message + "); using power mode Best performance.");
-                    hw.SetPowerMode(BoostPlan.BestPerformanceModeGuid);
+                    try { hw.SetPowerMode(BoostPlan.BestPerformanceModeGuid); } // some laptops refuse this too; the rest of the boost still counts
+                    catch (Exception e2) { log?.Invoke("Boost: power mode not changed: " + e2.Message); }
                 }
             }
             foreach (var pid in t.Pids)

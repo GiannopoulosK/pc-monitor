@@ -103,6 +103,17 @@ public class BoostControllerTests : IDisposable
     }
 
     [Fact]
+    public void Neither_high_plan_nor_power_mode_still_boosts_the_rest()
+    {
+        _hw.HasHighPlan = false; _hw.HasPowerMode = false;
+        var c = Make();
+        c.Tick(Game, false, At(0)); c.Tick(Game, false, At(5));
+        Assert.NotNull(c.Active);
+        Assert.Contains("prio 42 AboveNormal", _hw.Calls);
+        Assert.Contains("gpu 100/500/212000", _hw.Calls);
+    }
+
+    [Fact]
     public void Cpu_boost_off_keeps_the_power_plan()
     {
         _s = new Settings(BoostCpu: false);
