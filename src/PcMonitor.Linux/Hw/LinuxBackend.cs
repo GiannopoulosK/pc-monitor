@@ -58,7 +58,9 @@ public sealed class LinuxBackend : IHardwareBackend
         if (_cpuTemps.Length == 0) _diag.Add("No CPU temperature found. Run: sudo modprobe coretemp (Intel) or sudo modprobe k10temp (AMD).");
         if (_fans.Count == 0) _diag.Add("No fans found. On a desktop run sudo sensors-detect (package lm-sensors); many laptops hide their fans from the system.");
         else if (!_fans.Any(f => f.Pwm)) _diag.Add("This PC shows its fan speeds but does not let programs change them.");
-        else if (!canWrite) _diag.Add("The helper that moves the fans is not running, so the fans stay automatic. Run: sudo systemctl start pc-monitor-helper, then restart PC Monitor.");
+        else if (!canWrite) _diag.Add("The helper that moves the fans is not running, so the fans stay automatic. Run: sudo systemctl "
+            // The Arch package has one service per user id; install.sh writes a single one.
+            + (File.Exists("/usr/lib/systemd/system/pc-monitor-helper@.service") ? "enable --now pc-monitor-helper@$(id -u)" : "start pc-monitor-helper") + ", then restart PC Monitor.");
         if (_nv.CardPresent && !_nv.Asleep && _nv.Read() is null && _gpuDir is null)
             _diag.Add("The NVIDIA card has no sensors without NVIDIA's own driver; only the CPU temperature is watched.");
         if (state is not null) RecoverState();

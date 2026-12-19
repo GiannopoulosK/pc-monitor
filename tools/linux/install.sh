@@ -49,46 +49,10 @@ if command -v restorecon >/dev/null; then restorecon -R "$to"; fi
 mkdir -p /usr/local/bin "$(dirname "$menu")" "$(dirname "$icon")"
 ln -sf "$bin" /usr/local/bin/pc-monitor
 
-cat > "$unit" <<EOF
-[Unit]
-Description=PC Monitor fan helper
-After=systemd-modules-load.service
-StartLimitIntervalSec=0
-
-[Service]
-ExecStart=$bin helper --uid $uid
-Restart=always
-RestartSec=1
-RuntimeDirectory=pc-monitor
-RuntimeDirectoryPreserve=yes
-Environment=DOTNET_EnableDiagnostics=0
-NoNewPrivileges=yes
-ProtectSystem=strict
-ProtectHome=yes
-PrivateTmp=yes
-RestrictAddressFamilies=AF_UNIX
-
-[Install]
-WantedBy=multi-user.target
-EOF
-
-cat > "$menu" <<EOF
-[Desktop Entry]
-Type=Application
-Name=PC Monitor
-Comment=Temperatures and fan control
-Exec=$bin
-Icon=pc-monitor
-Categories=System;Monitor;
-StartupWMClass=pc-monitor
-EOF
-
-cat > "$icon" <<EOF
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#23282C"/><g fill="#3DDC97">
-<ellipse cx="19.2" cy="9.2" rx="3.6" ry="6.6"/><ellipse cx="19.2" cy="9.2" rx="3.6" ry="6.6" transform="rotate(72 16 16)"/>
-<ellipse cx="19.2" cy="9.2" rx="3.6" ry="6.6" transform="rotate(144 16 16)"/><ellipse cx="19.2" cy="9.2" rx="3.6" ry="6.6" transform="rotate(216 16 16)"/>
-<ellipse cx="19.2" cy="9.2" rx="3.6" ry="6.6" transform="rotate(288 16 16)"/></g><circle cx="16" cy="16" r="3" fill="#23282C"/></svg>
-EOF
+sed -e "s|/usr/lib/pc-monitor/pc-monitor|$bin|" -e "s|%i|$uid|" "$here/pc-monitor-helper@.service" > "$unit"
+sed "s|^Exec=.*|Exec=$bin|" "$here/pc-monitor.desktop" > "$menu"
+cp "$here/pc-monitor.svg" "$icon"
+chmod 644 "$unit" "$menu" "$icon"
 
 systemctl daemon-reload
 systemctl enable pc-monitor-helper

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=PC Monitor
+Comment=Temperatures and fan control
+Exec=pc-monitor
+Icon=pc-monitor
+Categories=System;Monitor;
+StartupWMClass=pc-monitor

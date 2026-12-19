@@ -1,0 +1,20 @@
+[Unit]
+Description=PC Monitor fan helper
+After=systemd-modules-load.service
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/lib/pc-monitor/pc-monitor helper --uid %i
+Restart=always
+RestartSec=1
+RuntimeDirectory=pc-monitor
+RuntimeDirectoryPreserve=yes
+Environment=DOTNET_EnableDiagnostics=0
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

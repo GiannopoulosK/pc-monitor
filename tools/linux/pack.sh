@@ -7,6 +7,6 @@ mkdir -p "$1"
 out=$(cd "$1" && pwd)
 rm -rf "$out/pc-monitor"
 dotnet publish "$src/../../src/PcMonitor.Linux" -c Release -r linux-x64 --self-contained -p:DebugType=none -o "$out/pc-monitor/app" -v q
-cp "$src/install.sh" "$out/pc-monitor/"
+cp "$src/install.sh" "$src/pc-monitor-helper@.service" "$src/pc-monitor.desktop" "$src/pc-monitor.svg" "$out/pc-monitor/"
 tar -C "$out" -czf "$out/pc-monitor-linux-x64.tar.gz" pc-monitor
 echo "$out/pc-monitor-linux-x64.tar.gz"

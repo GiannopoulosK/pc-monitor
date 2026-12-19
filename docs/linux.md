@@ -23,6 +23,16 @@ This puts the program in `/opt/pc-monitor`, adds it to the app menu, and starts 
 
 To take it off again: `sudo sh pc-monitor/install.sh remove`
 
+### Arch Linux
+
+The AUR package is `pc-monitor-git`; its files are in `tools/linux/aur`. If you used `install.sh` before, remove that copy first. After installing, start the helper for your own account:
+
+```sh
+sudo systemctl enable --now pc-monitor-helper@$(id -u)
+```
+
+Only one account per PC can use it.
+
 ## First test, on every PC
 
 Close other fan software first (fancontrol, CoolerControl, thinkfan, nbfc): two programs would fight over the fans.
