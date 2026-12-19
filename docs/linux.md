@@ -1,0 +1,50 @@
+# PC Monitor on Linux
+
+**Not yet tested on real hardware.** It has run on Linux with made-up sensors only. Go through the steps below in order and stop at the first one that looks wrong.
+
+Needs a 64-bit Intel or AMD PC with systemd (Ubuntu, Debian, Fedora, Arch, Mint and most others).
+
+## Install
+
+Build the package (needs the .NET 10 SDK; Git Bash on Windows works too):
+
+```sh
+sh tools/linux/pack.sh out
+```
+
+Copy `out/pc-monitor-linux-x64.tar.gz` to the Linux PC, then there:
+
+```sh
+tar xzf pc-monitor-linux-x64.tar.gz
+sudo sh pc-monitor/install.sh
+```
+
+This puts the program in `/opt/pc-monitor`, adds it to the app menu, and starts a small root service, `pc-monitor-helper`. The app itself never runs as root. Only the helper moves fans, and only for the account that installed it. If the app crashes or hangs, the helper hands the fans back.
+
+To take it off again: `sudo sh pc-monitor/install.sh remove`
+
+## First test, on every PC
+
+Close other fan software first (fancontrol, CoolerControl, thinkfan, nbfc): two programs would fight over the fans.
+
+1. **Look only.** Run `pc-monitor --status`. The CPU temperature should match `sensors`, each fan should show a believable speed, and the last line should say `Helper: running`.
+2. **Dry run.** Open PC Monitor from the app menu. It starts in dry run and moves nothing. Compare the temperatures for a few minutes.
+3. **Let it move the fans.** Turn off dry run in Settings, choose Exit in the tray menu (or run `pc-monitor --exit`), and open it again. Click **Full**: all controllable fans should get loud. Click **Standard**: they should calm down.
+4. **Test the guard.** While in Full, run `pkill -9 pc-monitor`. This ends only the app, since the helper belongs to root. Within a few seconds the fans should go back to their normal speed. **If they do not, restart the PC and do not use the app on it.**
+5. **Auto-configure.** Run it from the window. It takes several minutes, and fans will stop and start. Watch the CPU temperature.
+6. **Sleep.** Put the PC to sleep, wake it, and check that the fans still react.
+
+## If no fans show up
+
+- **Desktop:** install `lm-sensors`, run `sudo sensors-detect` and accept the defaults, restart, and try `--status` again. Many boards need `sudo modprobe nct6775` (Nuvoton chips) or `sudo modprobe it87` (ITE chips).
+- **Fans show a speed but "read only":** the driver does not allow control. Check that the fan header is not set to a locked mode in the BIOS.
+- **Laptop:** many do not let the system control their fans. PC Monitor then only shows temperatures, which is the expected result and not a fault.
+- **ThinkPad:** control is off by default. Put `options thinkpad_acpi fan_control=1` in `/etc/modprobe.d/thinkpad_acpi.conf` and restart.
+
+## Good to know
+
+- GNOME shows tray icons only with the AppIndicator extension. Without it, opening PC Monitor from the app menu brings the window back, and `pc-monitor --exit` ends it.
+- NVIDIA temperatures and fans need NVIDIA's own driver.
+- The falling snow is redrawn all the time and can use a lot of CPU where the graphics card does not do the drawing. Turn it off under Christmas theme in Settings.
+- Logs: `~/.config/PcMonitor/app.log` for the app, `journalctl -u pc-monitor-helper` for the helper.
+- `pc-monitor --help` lists the commands for use without a window.

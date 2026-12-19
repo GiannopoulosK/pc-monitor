@@ -1,0 +1,122 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PcMonitor.App.ViewModels" x:Class="PcMonitor.Linux.Ui.SettingsView" x:DataType="vm:SettingsViewModel">
+  <ScrollViewer>
+    <StackPanel Margin="32,32,32,24">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <TextBlock Text="Settings" Classes="H1" VerticalAlignment="Center"/>
+        <TextBlock Grid.Column="1" Text="{Binding Status}" Classes="Wrap" Classes.Error="{Binding StatusIsError}" TextAlignment="Right" VerticalAlignment="Center" Margin="24,0,16,0"/>
+        <Button Grid.Column="2" Content="Save settings" Command="{Binding Save}" Classes="Primary"/>
+      </Grid>
+
+      <ContentControl Classes="Card">
+        <StackPanel>
+          <TextBlock Text="Safety" Classes="H2" Margin="0,12,0,4"/>
+          <HeaderedContentControl Classes="Row first" Header="Trigger temperature" Tag="Every fan goes to 100% when the CPU or GPU reaches this temperature, whatever it follows (40 to 95 °C).">
+            <TextBox Text="{Binding TriggerText}" Width="120" AutomationProperties.Name="Trigger temperature"/>
+          </HeaderedContentControl>
+          <HeaderedContentControl Classes="Row" Header="Release temperature" Tag="Fans return to their curve below this temperature (1 to 10 °C under the trigger).">
+            <TextBox Text="{Binding ReleaseText}" Width="120" AutomationProperties.Name="Release temperature"/>
+          </HeaderedContentControl>
+          <HeaderedContentControl Classes="Row" Header="Dry run" Tag="Reads sensors and logs the fan speeds it would set, without writing them. Takes effect the next time PC Monitor starts.">
+            <CheckBox IsChecked="{Binding DryRun}" Content="On" AutomationProperties.Name="Dry run"/>
+          </HeaderedContentControl>
+          <HeaderedContentControl Classes="Row" Header="Quiet idle" Tag="After a calm minute (CPU, GPU and RAM under 40%, temperatures under 45 °C) case fans stop and the CPU fan runs just above its stall speed. Leaves idle at 40% load or 48 °C. The 100% safety rule always wins.">
+            <CheckBox IsChecked="{Binding QuietIdle}" Content="On" AutomationProperties.Name="Quiet idle"/>
+          </HeaderedContentControl>
+        </StackPanel>
+      </ContentControl>
+
+      <ContentControl Classes="Card">
+        <StackPanel>
+          <TextBlock Text="Boost" Classes="H2" Margin="0,12,0,4"/>
+          <HeaderedContentControl Classes="Row first" Header="Boost while gaming or running a local LLM" Tag="Raises the priority of the game or model, plus the CPU and GPU options below. Everything is put back 30 s after it stops, or if PC Monitor crashes.">
+            <CheckBox IsChecked="{Binding Boost}" Content="On" AutomationProperties.Name="Boost"/>
+          </HeaderedContentControl>
+          <HeaderedContentControl Classes="Row" Header="CPU and RAM boost" Tag="Switches Linux to the performance power profile, where the PC has one. Safe on every PC; no overclock. RAM speed is set at boot: for full speed, turn on XMP (Intel) or EXPO (AMD) in the BIOS.">
+            <CheckBox IsChecked="{Binding BoostCpu}" Content="On" AutomationProperties.Name="CPU and RAM boost"/>
+          </HeaderedContentControl>
+          <HeaderedContentControl Classes="Row" Header="GPU overclock" Tag="NVIDIA only. Mild: up to +100 MHz core, +500 MHz memory and the card's maximum power limit. Undone at 75 °C GPU.">
+            <CheckBox IsChecked="{Binding BoostGpuOverclock}" Content="On" AutomationProperties.Name="GPU overclock"/>
+          </HeaderedContentControl>
+        </StackPanel>
+      </ContentControl>
+
+      <ContentControl Classes="Card">
+        <StackPanel>
+          <TextBlock Text="Language model" Classes="H2" Margin="0,12,0,4"/>
+          <HeaderedContentControl Classes="Row first" Header="Use a language model" Tag="On: Auto-configure asks a local Ollama model for curves fitted to this PC. Off: a generic curve per fan, from its lowest stable speed to 100% at the trigger. No Ollama needed.">
+            <CheckBox IsChecked="{Binding UseLlm}" Content="On" AutomationProperties.Name="Use a language model"/>
+          </HeaderedContentControl>
+          <HeaderedContentControl Classes="Row" Header="Model name" Tag="The Ollama model that proposes fan curves.">
+            <TextBox Text="{Binding Model}" Width="280" AutomationProperties.Name="Model name"/>
+          </HeaderedContentControl>
+          <HeaderedContentControl Classes="Row" Header="Ollama URL" Tag="Usually http://localhost:11434.">
+            <TextBox Text="{Binding OllamaUrl}" Width="280" AutomationProperties.Name="Ollama URL"/>
+          </HeaderedContentControl>
+        </StackPanel>
+      </ContentControl>
+
+      <ContentControl Classes="Card">
+        <StackPanel>
+          <TextBlock Text="Appearance" Classes="H2" Margin="0,12,0,4"/>
+          <HeaderedContentControl Classes="Row first" Header="Christmas theme" Tag="A Santa cap, frost and falling snow over the window. Turns on by itself in December until you choose here.">
+            <CheckBox IsChecked="{Binding Christmas}" Content="On" AutomationProperties.Name="Christmas theme"/>
+          </HeaderedContentControl>
+        </StackPanel>
+      </ContentControl>
+
+      <ContentControl Classes="Card">
+        <StackPanel>
+          <TextBlock Text="Startup" Classes="H2" Margin="0,12,0,4"/>
+          <HeaderedContentControl Classes="Row first" Header="Start at login" Tag="{Binding AutostartText}">
+            <Button Content="{Binding AutostartButton}" Command="{Binding ToggleAutostart}"/>
+          </HeaderedContentControl>
+          <TextBlock Text="{Binding AutostartError}" Classes="Wrap Error" Margin="0,0,0,12" IsVisible="{Binding HasAutostartError}"/>
+        </StackPanel>
+      </ContentControl>
+
+      <ContentControl Classes="Card">
+        <StackPanel>
+          <TextBlock Text="Fans on the dashboard" Classes="H2" Margin="0,12,0,0"/>
+          <TextBlock Text="Untick a fan to hide it from the dashboard, e.g. a header with nothing plugged in. Hidden fans are still controlled. Test spins a fan at 100% for 10 seconds." Classes="Small Wrap" Margin="0,2,0,8"/>
+          <ItemsControl ItemsSource="{Binding Shown}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="vm:FanShowRow">
+                <Border BorderBrush="{StaticResource Rule}" BorderThickness="0,1,0,0" Height="49">
+                  <Panel>
+                    <CheckBox IsChecked="{Binding Shown}" Content="{Binding Name}" VerticalAlignment="Center" ToolTip.Tip="Show this fan on the dashboard"/>
+                    <Button Content="Test" Height="30" Width="72" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip.Tip="Spin this fan at 100% for 10 s (other motherboard fans 30%)"
+                            Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).TestFan}" CommandParameter="{Binding Id}" IsVisible="{Binding Controllable}"/>
+                  </Panel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Text="{Binding TestStatus}" Classes="Wrap" Margin="0,8,0,8" IsVisible="{Binding HasTestStatus}"/>
+        </StackPanel>
+      </ContentControl>
+
+      <ContentControl Classes="Card">
+        <StackPanel>
+          <TextBlock Text="Fan names and sources" Classes="H2" Margin="0,12,0,0"/>
+          <TextBlock Text="Type a fan name in the left box, e.g. Front 1, Rear, CPU fan, and pick which temperature it follows. Drag a row by its grip to change the order. Automatic uses the choice from the last auto-configure." Classes="Small Wrap" Margin="0,2,0,8"/>
+          <ItemsControl Name="Rows" ItemsSource="{Binding Sources}" Background="Transparent">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="vm:FanSourceRow">
+                <Border BorderBrush="{StaticResource Rule}" BorderThickness="0,1,0,0" Height="53">
+                  <Panel>
+                    <Border Background="Transparent" Width="26" Height="36" HorizontalAlignment="Left" Cursor="SizeNorthSouth" ToolTip.Tip="Drag to reorder" PointerPressed="Grip_Pressed">
+                      <Path Data="M0,0 H12 M0,4 H12 M0,8 H12" Stroke="{StaticResource Ink}" StrokeThickness="1.4" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBox Text="{Binding Name}" Width="200" Margin="32,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" AutomationProperties.Name="Fan name"/>
+                    <ComboBox ItemsSource="{x:Static vm:SettingsViewModel.Choices}" SelectedItem="{Binding Selected}" Width="280" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.Name="Temperature to follow"/>
+                  </Panel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </ContentControl>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

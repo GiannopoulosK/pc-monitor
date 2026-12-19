@@ -47,6 +47,10 @@ Then run `src\PcMonitor.App\bin\Release\net10.0-windows\PcMonitor.exe` as admini
 
 Settings and fan profiles are stored in `%APPDATA%\PcMonitor`.
 
+## Linux (untested on real hardware)
+
+There is a Linux version with the same fan logic and the same look, rebuilt with [Avalonia](https://avaloniaui.net). So far it has only run against made-up sensors, never on a real Linux PC. Follow [docs/linux.md](docs/linux.md) to install it and check it step by step.
+
 ## Tests
 
 ```powershell
@@ -62,6 +66,7 @@ The tests use fake hardware, so they run without admin and without a fan control
 | `src/PcMonitor.Core` | Control loop, safety rule, curves, auto-configure, boost and LLM logic, with no hardware calls |
 | `src/PcMonitor.Hardware` | LibreHardwareMonitor backend for sensors and fan control |
 | `src/PcMonitor.App` | The WPF app and tray icon |
+| `src/PcMonitor.Linux` | The Linux app: window, sensors, and the root helper that moves the fans |
 | `src/PcMonitor.Guard` | Watchdog that restores BIOS fan control if the app dies |
 | `tools/` | Hardware probe, a screenshot tool for the UI, and dev scripts |
 

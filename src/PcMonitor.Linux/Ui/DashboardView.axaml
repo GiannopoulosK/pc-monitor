@@ -1,0 +1,130 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:PcMonitor.Linux.Ui" xmlns:vm="using:PcMonitor.App.ViewModels"
+             x:Class="PcMonitor.Linux.Ui.DashboardView" x:DataType="vm:DashboardViewModel">
+  <UserControl.Styles>
+    <Style Selector="Border#Slide"><Setter Property="RenderTransform" Value="translateX(114px)"/>
+      <Setter Property="Transitions"><Transitions><TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.32" Easing="0.34,1.4,0.64,1"/></Transitions></Setter></Style>
+    <Style Selector="Border#Slide.silent"><Setter Property="RenderTransform" Value="translateX(0px)"/></Style>
+    <Style Selector="Border#Slide.full"><Setter Property="RenderTransform" Value="translateX(228px)"/></Style>
+  </UserControl.Styles>
+  <ScrollViewer>
+    <StackPanel Margin="32,28,32,20">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Margin="0,0,24,0">
+          <TextBlock Text="Dashboard" Classes="H1"/>
+          <TextBlock Text="{Binding FindingText}" Classes="Wrap" Classes.Error="{Binding FindingAlert}" FontSize="15" Margin="0,6,0,0"/>
+        </StackPanel>
+        <Panel Grid.Column="1" VerticalAlignment="Top">
+          <Button Content="Auto-configure" Classes="Primary" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).Navigate}" CommandParameter="AutoConfig"/>
+          <ui:SantaCap/>
+        </Panel>
+      </Grid>
+
+      <Border Background="{StaticResource Raised}" CornerRadius="23" Padding="4" Margin="0,18,0,0" HorizontalAlignment="Left">
+        <Panel>
+          <Border Name="Slide" Classes.silent="{Binding IsSilent}" Classes.full="{Binding IsFull}" Width="114" HorizontalAlignment="Left" CornerRadius="19" Background="{StaticResource Accent}"/>
+          <StackPanel Orientation="Horizontal">
+            <Button Content="Silent" Classes="Segment" Classes.on="{Binding IsSilent}" Command="{Binding SetMode}" CommandParameter="Silent"
+                    ToolTip.Tip="Every fan stops until another button is pressed or the CPU or GPU reaches the trigger temperature."/>
+            <Button Content="Standard" Classes="Segment" Classes.on="{Binding IsStandard}" Command="{Binding SetMode}" CommandParameter="Standard"
+                    ToolTip.Tip="Fans follow the auto-configured profile."/>
+            <Button Content="Full" Classes="Segment" Classes.on="{Binding IsFull}" Command="{Binding SetMode}" CommandParameter="Full"
+                    ToolTip.Tip="Every fan at 100% until another button is pressed or both CPU and GPU drop below 27 °C."/>
+          </StackPanel>
+        </Panel>
+      </Border>
+
+      <Border Classes="Banner" IsVisible="{Binding DryRun}">
+        <TextBlock Classes="Wrap" Text="Dry run is on. Sensors are read, but fan speeds are only logged, never written."/>
+      </Border>
+      <Border Classes="Banner" IsVisible="{Binding HasDiagnostics}">
+        <TextBlock Classes="Wrap" Text="{Binding Diagnostics, StringFormat='Hardware: {0}'}"/>
+      </Border>
+
+      <Grid ColumnDefinitions="*,12,*,12,1.3*">
+        <ContentControl Classes="Card" Padding="20">
+          <Grid ColumnDefinitions="104,*" ColumnSpacing="16">
+            <Panel Width="104" Height="104">
+              <ui:Ring Value="{Binding CpuTempC}" Max="{Binding TriggerC}"/>
+              <TextBlock Text="{Binding CpuTemp}" Classes="Kpi" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Panel>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="CPU" Classes="H2"/><TextBlock Text="{Binding CpuClock}" Classes="Small"/></StackPanel>
+          </Grid>
+        </ContentControl>
+        <ContentControl Grid.Column="2" Classes="Card" Padding="20">
+          <Grid ColumnDefinitions="104,*" ColumnSpacing="16">
+            <Panel Width="104" Height="104">
+              <ui:Ring Value="{Binding GpuTempC}" Max="{Binding TriggerC}"/>
+              <TextBlock Text="{Binding GpuTemp}" Classes="Kpi" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Panel>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="GPU" Classes="H2"/><TextBlock Text="{Binding TriggerC, StringFormat='full speed at {0:0} °C'}" Classes="Small Wrap"/></StackPanel>
+          </Grid>
+        </ContentControl>
+        <ContentControl Grid.Column="4" Classes="Card" Padding="22,18">
+          <StackPanel VerticalAlignment="Center" Spacing="6">
+            <Panel><TextBlock Text="CPU load" Classes="Muted"/><TextBlock Text="{Binding CpuLoad}" FontWeight="SemiBold" HorizontalAlignment="Right"/></Panel>
+            <ui:Bar Value="{Binding CpuLoadPct}" Height="10" Margin="0,0,0,8"/>
+            <Panel><TextBlock Text="GPU load" Classes="Muted"/><TextBlock Text="{Binding GpuLoad}" FontWeight="SemiBold" HorizontalAlignment="Right"/></Panel>
+            <ui:Bar Value="{Binding GpuLoadPct}" Height="10" Margin="0,0,0,8"/>
+            <Panel><TextBlock Text="RAM" Classes="Muted"/><TextBlock Text="{Binding RamLoad}" FontWeight="SemiBold" HorizontalAlignment="Right"/></Panel>
+            <ui:Bar Value="{Binding RamLoadPct}" Height="10"/>
+          </StackPanel>
+        </ContentControl>
+      </Grid>
+
+      <ContentControl Classes="Card" Padding="24,16,24,8">
+        <StackPanel>
+          <Panel>
+            <TextBlock Text="Temperature, last 5 minutes" Classes="H2"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+              <Border Width="16" Height="2" Background="{StaticResource Accent}" VerticalAlignment="Center"/>
+              <TextBlock Text="CPU" Classes="Small" Margin="6,0,16,0" VerticalAlignment="Center"/>
+              <Border Width="16" Height="2" Background="{StaticResource Muted}" VerticalAlignment="Center"/>
+              <TextBlock Text="GPU" Classes="Small" Margin="6,0,16,0" VerticalAlignment="Center"/>
+              <Line StartPoint="0,0" EndPoint="16,0" Stroke="{StaticResource Ink}" StrokeDashArray="3,2" VerticalAlignment="Center"/>
+              <TextBlock Text="{Binding TriggerC, StringFormat='{}{0:0} °C trigger'}" Classes="Small" Margin="6,0,0,0" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Panel>
+          <ui:TempPlot Source="{Binding Chart}" Version="{Binding ChartVersion}" TriggerC="{Binding TriggerC}" Height="130" Margin="0,4,0,0"/>
+        </StackPanel>
+      </ContentControl>
+
+      <ContentControl Classes="Card" Padding="0,16,0,4">
+        <StackPanel>
+          <TextBlock Text="Fans" Classes="H2" Margin="24,0,24,8"/>
+          <ItemsControl ItemsSource="{Binding Fans}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="vm:FanRowViewModel">
+                <Border CornerRadius="18" Margin="16,0,16,8" Padding="14,10" Background="{StaticResource Raised}" IsVisible="{Binding !IsHidden}">
+                  <Grid ColumnDefinitions="Auto,2.2*,2.4*,1.2*,112" Classes.empty="{Binding IsEmpty}">
+                    <Grid.Styles><Style Selector="Grid.empty"><Setter Property="Opacity" Value="0.5"/></Style></Grid.Styles>
+                    <ui:FanSpinner Rpm="{Binding RpmValue}" Width="34" Height="34" VerticalAlignment="Center"/>
+                    <StackPanel Grid.Column="1" Margin="14,0,12,0" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="15"/>
+                      <TextBlock Classes="Small"><Run Text="{Binding Kind}"/><Run Text=" · "/><Run Text="{Binding Source}"/></TextBlock>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,16,0" Spacing="6">
+                      <Panel><TextBlock Text="{Binding Rpm}"/><TextBlock Text="{Binding Duty}" Classes="Small" HorizontalAlignment="Right" VerticalAlignment="Center"/></Panel>
+                      <ui:Bar Value="{Binding DutyValue}" Height="8"/>
+                    </StackPanel>
+                    <TextBlock Grid.Column="3" Text="{Binding Control}" Classes.Muted="{Binding !Controllable}" FontSize="13" VerticalAlignment="Center"/>
+                    <StackPanel Grid.Column="4" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" IsVisible="{Binding Controllable}">
+                      <Button Content="I" Classes="Dot" Classes.on="{Binding IsI}" Command="{Binding SetMode}" CommandParameter="Silent" AutomationProperties.Name="Silent for this fan"
+                              ToolTip.Tip="Silent: this fan stops until something else is pressed or the trigger is reached"/>
+                      <Button Content="II" Classes="Dot" Classes.on="{Binding IsII}" Command="{Binding SetMode}" CommandParameter="Standard" AutomationProperties.Name="Standard for this fan"
+                              ToolTip.Tip="Standard: this fan follows its curve"/>
+                      <Button Content="III" Classes="Dot" Classes.on="{Binding IsIII}" Command="{Binding SetMode}" CommandParameter="Full" AutomationProperties.Name="Full for this fan"
+                              ToolTip.Tip="Full: this fan at 100% until something else is pressed or both temperatures drop below 27 °C"/>
+                    </StackPanel>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Text="This PC shows no fans to Linux. The README lists what to try." Classes="Muted Wrap" Margin="24,0,24,12" IsVisible="{Binding !Fans.Count}"/>
+          <TextBlock Text="{Binding FanWarnings}" Classes="Small Wrap" Margin="24,8,24,8" IsVisible="{Binding HasFanWarnings}"/>
+        </StackPanel>
+      </ContentControl>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

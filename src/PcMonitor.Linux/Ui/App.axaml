@@ -1,0 +1,148 @@
+<Application xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:PcMonitor.Linux.Ui" x:Class="PcMonitor.Linux.Ui.App" RequestedThemeVariant="Dark" Name="PC Monitor">
+  <!-- Same palette and shapes as the Windows Theme.xaml. -->
+  <Application.Resources>
+    <SolidColorBrush x:Key="Surface" Color="#4D2A2E33"/>
+    <SolidColorBrush x:Key="Raised" Color="#6633383E"/>
+    <SolidColorBrush x:Key="RaisedSolid" Color="#33383E"/>
+    <SolidColorBrush x:Key="Line" Color="#2A2E33"/>
+    <SolidColorBrush x:Key="Rule" Color="#33383E"/>
+    <SolidColorBrush x:Key="Outline" Color="#4A5058"/>
+    <SolidColorBrush x:Key="Ink" Color="#E6E9EB"/>
+    <SolidColorBrush x:Key="Muted" Color="#9AA3A8"/>
+    <SolidColorBrush x:Key="Accent" Color="#3DDC97"/>
+    <SolidColorBrush x:Key="OnAccent" Color="#10231B"/>
+    <SolidColorBrush x:Key="ErrorInk" Color="#FF7B72"/>
+    <SolidColorBrush x:Key="Track" Color="#33FFFFFF"/>
+    <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundChecked" Color="#10231B"/>
+    <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPointerOver" Color="#10231B"/>
+    <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPressed" Color="#10231B"/>
+    <SolidColorBrush x:Key="TextControlBackground" Color="#1E2124"/>
+    <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#1E2124"/>
+    <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#1E2124"/>
+    <SolidColorBrush x:Key="TextControlBorderBrush" Color="#4A5058"/>
+    <SolidColorBrush x:Key="ComboBoxBackground" Color="#1E2124"/>
+    <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#1E2124"/>
+    <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#4A5058"/>
+    <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#33383E"/>
+    <Thickness x:Key="TextControlBorderThemeThicknessFocused">1</Thickness>
+  </Application.Resources>
+  <Application.Styles>
+    <FluentTheme>
+      <FluentTheme.Palettes><ColorPaletteResources x:Key="Dark" Accent="#3DDC97" RegionColor="#1E2124"/></FluentTheme.Palettes>
+    </FluentTheme>
+
+    <Style Selector="TextBlock"><Setter Property="TextTrimming" Value="CharacterEllipsis"/></Style>
+    <Style Selector="TextBlock.H1"><Setter Property="FontSize" Value="30"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+    <Style Selector="TextBlock.H2"><Setter Property="FontSize" Value="17"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+    <Style Selector="TextBlock.Kpi"><Setter Property="FontSize" Value="23"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+    <Style Selector="TextBlock.Muted"><Setter Property="Foreground" Value="{StaticResource Muted}"/></Style>
+    <Style Selector="TextBlock.Small"><Setter Property="Foreground" Value="{StaticResource Muted}"/><Setter Property="FontSize" Value="12"/></Style>
+    <Style Selector="TextBlock.Wrap"><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="TextTrimming" Value="None"/></Style>
+    <Style Selector="TextBlock.Error"><Setter Property="Foreground" Value="{StaticResource ErrorInk}"/></Style>
+
+    <!-- A card: rounded panel with a ridge of snow on top while the Christmas theme is on. -->
+    <Style Selector="ContentControl.Card">
+      <Setter Property="Margin" Value="0,12,0,0"/><Setter Property="Padding" Value="24,8"/>
+      <Setter Property="Template">
+        <ControlTemplate TargetType="ContentControl">
+          <Panel>
+            <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="22" Padding="{TemplateBinding Padding}">
+              <ContentPresenter Content="{TemplateBinding Content}"/>
+            </Border>
+            <ui:Ridge/>
+          </Panel>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Border.Banner">
+      <Setter Property="Background" Value="{StaticResource Raised}"/><Setter Property="CornerRadius" Value="22"/>
+      <Setter Property="Padding" Value="16,12"/><Setter Property="Margin" Value="0,12,0,0"/>
+    </Style>
+
+    <!-- One settings line: Header = name, Tag = explanation, Content = the control on the right. -->
+    <Style Selector="HeaderedContentControl.Row">
+      <Setter Property="Template">
+        <ControlTemplate TargetType="HeaderedContentControl">
+          <StackPanel>
+            <Border Name="rule" Height="1" Background="{StaticResource Rule}"/>
+            <Grid ColumnDefinitions="*,Auto" MinHeight="56">
+              <StackPanel VerticalAlignment="Center" Margin="0,8,24,8">
+                <TextBlock Text="{TemplateBinding Header}"/>
+                <TextBlock Text="{TemplateBinding Tag}" Classes="Small Wrap" MaxWidth="560" HorizontalAlignment="Left"/>
+              </StackPanel>
+              <ContentPresenter Grid.Column="1" Content="{TemplateBinding Content}" VerticalAlignment="Center"/>
+            </Grid>
+          </StackPanel>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="HeaderedContentControl.first /template/ Border#rule"><Setter Property="IsVisible" Value="False"/></Style>
+
+    <!-- Buttons: one shape, the classes only set size and colour. -->
+    <Style Selector="Button">
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="Height" Value="36"/><Setter Property="Padding" Value="16,0"/><Setter Property="CornerRadius" Value="18"/>
+      <Setter Property="Background" Value="{StaticResource RaisedSolid}"/><Setter Property="Foreground" Value="{StaticResource Ink}"/><Setter Property="FontWeight" Value="Medium"/>
+      <Setter Property="RenderTransform" Value="scale(1)"/>
+      <Setter Property="Template">
+        <ControlTemplate TargetType="Button">
+          <Border Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}">
+            <ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Button:pointerover"><Setter Property="Background" Value="#3F454C"/></Style>
+    <Style Selector="Button:disabled"><Setter Property="Opacity" Value="0.45"/></Style>
+    <Style Selector="Button.Primary"><Setter Property="Background" Value="{StaticResource Accent}"/><Setter Property="Foreground" Value="{StaticResource OnAccent}"/></Style>
+    <Style Selector="Button.Primary:pointerover"><Setter Property="Background" Value="#5FE6AC"/></Style>
+    <Style Selector="Button.Primary:pressed"><Setter Property="Background" Value="#2BB57A"/></Style>
+    <Style Selector="Button.Primary:disabled"><Setter Property="Opacity" Value="0.35"/></Style>
+    <Style Selector="Button.Bubble">
+      <Setter Property="Width" Value="36"/><Setter Property="Padding" Value="0"/><Setter Property="Background" Value="#1FFFFFFF"/>
+    </Style>
+    <Style Selector="Button.Caption"><Setter Property="Width" Value="28"/><Setter Property="Height" Value="28"/><Setter Property="Margin" Value="5,0"/></Style>
+    <Style Selector="Button.Bubble:pointerover"><Setter Property="Background" Value="#4D3DDC97"/></Style>
+    <Style Selector="Button.Close:pointerover"><Setter Property="Background" Value="#FF7B72"/></Style>
+    <Style Selector="Button.Bubble:pressed, Button.Dot:pressed"><Setter Property="RenderTransform" Value="scale(0.9)"/></Style>
+    <!-- I / II / III for one fan; "on" is the mode it is in. -->
+    <Style Selector="Button.Dot">
+      <Setter Property="Width" Value="32"/><Setter Property="Height" Value="32"/><Setter Property="Margin" Value="4,0,0,0"/><Setter Property="Padding" Value="0"/>
+      <Setter Property="FontFamily" Value="Liberation Serif, DejaVu Serif, Noto Serif, Georgia"/><Setter Property="FontSize" Value="12"/><Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Background" Value="{StaticResource Track}"/><Setter Property="Foreground" Value="{StaticResource Muted}"/>
+    </Style>
+    <Style Selector="Button.Dot:pointerover"><Setter Property="Background" Value="#4DFFFFFF"/></Style>
+    <Style Selector="Button.Dot.on"><Setter Property="Background" Value="{StaticResource Accent}"/><Setter Property="Foreground" Value="{StaticResource OnAccent}"/></Style>
+    <!-- Text-only segment; the sliding highlight behind it shows which one is on. -->
+    <Style Selector="Button.Segment">
+      <Setter Property="Height" Value="38"/><Setter Property="Width" Value="114"/><Setter Property="Padding" Value="0"/><Setter Property="CornerRadius" Value="19"/>
+      <Setter Property="Background" Value="Transparent"/><Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+    <Style Selector="Button.Segment:pointerover"><Setter Property="Background" Value="#14FFFFFF"/></Style>
+    <Style Selector="Button.Segment.on"><Setter Property="Foreground" Value="{StaticResource OnAccent}"/></Style>
+
+    <Style Selector="RadioButton.Nav">
+      <Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="Height" Value="38"/><Setter Property="Margin" Value="0,0,0,4"/><Setter Property="Cursor" Value="Hand"/><Setter Property="CornerRadius" Value="19"/>
+      <Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="Template">
+        <ControlTemplate TargetType="RadioButton">
+          <Border Background="{TemplateBinding Background}" CornerRadius="19" Padding="11,0">
+            <StackPanel Orientation="Horizontal" Spacing="16">
+              <Path Data="{TemplateBinding Tag}" Width="18" Height="18" Stroke="White" StrokeThickness="1.7" StrokeLineCap="Round" StrokeJoin="Round" VerticalAlignment="Center"/>
+              <ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="RadioButton.Nav:pointerover"><Setter Property="Background" Value="{StaticResource Surface}"/></Style>
+    <Style Selector="RadioButton.Nav:checked">
+      <Setter Property="Background" Value="#1F4D3A"/>
+    </Style>
+
+    <Style Selector="TextBox, ComboBox"><Setter Property="CornerRadius" Value="18"/><Setter Property="MinHeight" Value="36"/></Style>
+    <Style Selector="TextBox"><Setter Property="Padding" Value="12,0"/><Setter Property="VerticalContentAlignment" Value="Center"/></Style>
+    <Style Selector="CheckBox"><Setter Property="Cursor" Value="Hand"/></Style>
+    <Style Selector="HeaderedContentControl.Row CheckBox"><Setter Property="Width" Value="120"/></Style>
+  </Application.Styles>
+</Application>

@@ -8,6 +8,7 @@
     <RootNamespace>PcMonitor.Linux</RootNamespace>
     <DefineConstants>$(DefineConstants);PCM_LINUX</DefineConstants>
     <NoWarn>$(NoWarn);CS9107;CS0169</NoWarn>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <InvariantGlobalization>true</InvariantGlobalization><!-- no libicu needed -->
   </PropertyGroup>
   <ItemGroup>

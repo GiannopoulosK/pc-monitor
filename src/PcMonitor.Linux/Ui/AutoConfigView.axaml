@@ -1,0 +1,75 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:PcMonitor.Linux.Ui" xmlns:vm="using:PcMonitor.App.ViewModels" xmlns:sys="using:System"
+             x:Class="PcMonitor.Linux.Ui.AutoConfigView" x:DataType="vm:AutoConfigViewModel">
+  <ScrollViewer>
+    <StackPanel Margin="32,32,32,24">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Margin="0,0,24,0">
+          <TextBlock Text="Auto-configure" Classes="H1"/>
+          <TextBlock Margin="0,4,0,0" Classes="Muted Wrap" Text="{Binding Description}"/>
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Spacing="8">
+          <Button Content="Cancel" Command="{Binding Cancel}"/>
+          <!-- Apply is the one primary while a proposal is shown, so Start steps back to secondary -->
+          <Button Content="Start auto-configure" Command="{Binding Start}" Classes.Primary="{Binding NoResult}"/>
+        </StackPanel>
+      </Grid>
+
+      <Border Classes="Banner" IsVisible="{Binding DryRun}">
+        <TextBlock Classes="Wrap" Text="Dry run is on, so the fan tests write nothing and measured speeds will not change. Turn dry run off in Settings and restart before relying on a result."/>
+      </Border>
+      <Border Classes="Banner" IsVisible="{Binding HasError}"><TextBlock Classes="Wrap Error" Text="{Binding Error, StringFormat='Could not finish: {0} The current profile is unchanged.'}"/></Border>
+      <Border Classes="Banner" IsVisible="{Binding HasMessage}"><TextBlock Classes="Wrap" Text="{Binding Message}"/></Border>
+
+      <TextBlock Text="{Binding NotRunText}" Classes="Muted Wrap" Margin="0,16,0,0" IsVisible="{Binding ShowNotRun}"/>
+      <ContentControl Classes="Card" Padding="24,20" IsVisible="{Binding ShowProgress}">
+        <StackPanel>
+          <TextBlock Text="Progress" Classes="H2"/>
+          <ScrollViewer Name="LogScroll" MaxHeight="150" Margin="0,8,0,0">
+            <ItemsControl ItemsSource="{Binding Log}">
+              <ItemsControl.ItemTemplate><DataTemplate DataType="sys:String"><TextBlock Text="{Binding}" Height="24"/></DataTemplate></ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </StackPanel>
+      </ContentControl>
+
+      <StackPanel IsVisible="{Binding HasResult}" Margin="0,24,0,0">
+        <Panel>
+          <TextBlock Text="Proposed profile" Classes="H2" VerticalAlignment="Center"/>
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <Button Content="Discard" Command="{Binding Discard}"/>
+            <Button Content="Apply" Command="{Binding Apply}" Classes="Primary"/>
+          </StackPanel>
+        </Panel>
+        <TextBlock Text="{Binding EmptyText}" Classes="Muted Wrap" Margin="0,8,0,0" IsVisible="{Binding ShowEmptyText}"/>
+        <TextBlock Text="{Binding DryRunText}" Classes="Muted Wrap" Margin="0,8,0,0" IsVisible="{Binding ShowDryRunText}"/>
+        <ItemsControl ItemsSource="{Binding Fans}" Margin="0,0,-12,0">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="vm:FanResultViewModel">
+              <ContentControl Classes="Card" Margin="0,12,12,0" Padding="24,20">
+                <StackPanel>
+                  <TextBlock Text="{Binding Name}" Classes="H2"/>
+                  <TextBlock Margin="0,2,0,0" Classes="Small"><Run Text="Source: "/><Run Text="{Binding Source}"/><Run Text=" · "/><Run Text="{Binding Stall}"/></TextBlock>
+                  <ui:CurvePlot Curve="{Binding Curve}" TriggerC="{Binding $parent[UserControl].((vm:AutoConfigViewModel)DataContext).TriggerC}" Height="140" Margin="0,8,0,0"/>
+                  <TextBlock Text="{Binding Reason}" Classes="Wrap" Margin="0,8,0,0" IsVisible="{Binding HasReason}"/>
+                  <ItemsControl ItemsSource="{Binding Fixes}" Margin="0,8,0,0" IsVisible="{Binding HasFixes}">
+                    <ItemsControl.ItemTemplate><DataTemplate DataType="sys:String"><TextBlock Text="{Binding StringFormat='Validator: {0}'}" Classes="Small Wrap"/></DataTemplate></ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </ContentControl>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <ContentControl Classes="Card" Padding="24,20" IsVisible="{Binding HasNotes}">
+          <StackPanel>
+            <TextBlock Text="Notes" Classes="H2"/>
+            <ItemsControl ItemsSource="{Binding Notes}" Margin="0,8,0,0">
+              <ItemsControl.ItemTemplate><DataTemplate DataType="sys:String"><TextBlock Text="{Binding}" Classes="Wrap" Margin="0,0,0,6"/></DataTemplate></ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </ContentControl>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
