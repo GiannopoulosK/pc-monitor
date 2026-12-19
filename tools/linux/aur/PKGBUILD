@@ -6,7 +6,7 @@ pkgdesc='Temperature monitor and fan controller with automatic fan curves (not y
 arch=('x86_64')
 url='https://github.com/arisgk3/pc-monitor'
 license=('MIT')
-depends=('dotnet-runtime-10.0' 'fontconfig' 'libice' 'libsm' 'libx11' 'libxcursor' 'libxext' 'libxi' 'libxrandr')
+depends=('dotnet-runtime-10.0' 'fontconfig' 'hicolor-icon-theme' 'libice' 'libsm' 'libx11' 'libxcursor' 'libxext' 'libxi' 'libxrandr')
 makedepends=('dotnet-sdk-10.0' 'git')
 optdepends=('lm_sensors: find the fan chip on desktop boards'
             'nvidia-utils: NVIDIA temperatures, fans and GPU boost'

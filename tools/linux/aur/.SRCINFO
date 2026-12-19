@@ -10,6 +10,7 @@ pkgbase = pc-monitor-git
 	makedepends = git
 	depends = dotnet-runtime-10.0
 	depends = fontconfig
+	depends = hicolor-icon-theme
 	depends = libice
 	depends = libsm
 	depends = libx11
