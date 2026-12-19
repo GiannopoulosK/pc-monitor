@@ -221,4 +221,21 @@ public class ViewModelTests
         Assert.Equal(first.FanId, svc.Saved!.FanOrder![^1]);
         Assert.Equal(vm.Sources.Count, svc.Saved.FanOrder.Count);
     }
+
+    [Fact]
+    public void Christmas_is_december_only_until_chosen_then_saved_at_once_and_kept()
+    {
+        Assert.True(Xmas.IsOn(null, new DateTime(2026, 12, 1)));
+        Assert.False(Xmas.IsOn(null, new DateTime(2027, 1, 1)));
+        Assert.False(Xmas.IsOn(false, new DateTime(2026, 12, 25)));
+        var svc = new FakeServices();
+        var vm = new SettingsViewModel(svc);
+        vm.Christmas = true;
+        Assert.True(svc.Saved!.Christmas);
+        vm.SaveNow();
+        Assert.True(svc.Saved!.Christmas);
+        vm.Christmas = false;
+        Assert.False(vm.Christmas);
+        Assert.False(svc.Saved!.Christmas);
+    }
 }

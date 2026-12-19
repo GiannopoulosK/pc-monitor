@@ -127,6 +127,19 @@
 
       <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="24,8">
         <StackPanel>
+          <TextBlock Text="Appearance" Style="{StaticResource H2}" Margin="0,12,0,4"/>
+          <Grid MinHeight="56">
+            <StackPanel VerticalAlignment="Center" Margin="0,8">
+              <TextBlock Text="Christmas theme"/>
+              <TextBlock Text="Caps, frost and falling snow over the window. Turns on by itself in December until you choose here." Style="{StaticResource Small}"/>
+            </StackPanel>
+            <CheckBox IsChecked="{Binding Christmas}" Content="On" HorizontalAlignment="Right" VerticalAlignment="Center" Width="120"/>
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="24,8">
+        <StackPanel>
           <TextBlock Text="Startup" Style="{StaticResource H2}" Margin="0,12,0,4"/>
           <Grid MinHeight="56">
             <StackPanel VerticalAlignment="Center" Margin="0,8">

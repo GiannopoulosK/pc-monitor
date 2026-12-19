@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:PcMonitor.App.ViewModels"
         xmlns:v="clr-namespace:PcMonitor.App.Views"
+        xmlns:app="clr-namespace:PcMonitor.App" app:Xmas.On="{Binding Settings.Christmas}"
         Title="PC Monitor" Width="1280" Height="800" MinWidth="960" MinHeight="600"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent" FontFamily="{DynamicResource UiFont}" FontSize="14"
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal">
@@ -12,6 +13,7 @@
       <DataTemplate DataType="{x:Type vm:DashboardViewModel}"><v:DashboardView/></DataTemplate>
       <DataTemplate DataType="{x:Type vm:AutoConfigViewModel}"><v:AutoConfigView/></DataTemplate>
       <DataTemplate DataType="{x:Type vm:SettingsViewModel}"><v:SettingsView/></DataTemplate>
+    <BooleanToVisibilityConverter x:Key="B2V"/>
     <!-- Round bubble button: title bar and menu. Hover fills it; Tag="close" turns coral. -->
     <Style x:Key="BubbleButton" TargetType="Button">
       <Setter Property="Width" Value="36"/><Setter Property="Height" Value="36"/><Setter Property="Margin" Value="0"/>
@@ -51,6 +53,8 @@
   <Border x:Name="Frame" Background="#01000000"> <!-- fully transparent pixels let clicks fall through a layered window; alpha 1 keeps drag and clicks on empty space -->
    <Grid>
     <Grid.RowDefinitions><RowDefinition Height="44"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+    <!-- Over the glass but under the text: the cards are see-through, so it shows everywhere and no reading is ever covered. -->
+    <app:SnowOverlay Grid.RowSpan="2" Visibility="{Binding Settings.Christmas, Converter={StaticResource B2V}}"/>
     <DockPanel Background="Transparent">
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,10,0">
         <Button Style="{StaticResource CaptionButton}" Click="Min_Click" ToolTip="Minimize" AutomationProperties.Name="Minimize">
@@ -72,7 +76,7 @@
    <Grid Grid.Row="1">
     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
     <!-- Side menu: the hamburger slides it between full width and an icon strip (code-behind). -->
-    <Border x:Name="Nav" Width="232" ClipToBounds="True" Margin="12,0,0,16" Background="#33000000" CornerRadius="22">
+    <Border x:Name="Nav" app:Xmas.Cap="True" Width="232" ClipToBounds="True" Margin="12,0,0,16" Background="#33000000" CornerRadius="22">
       <DockPanel Margin="10,10,10,14">
         <TextBlock x:Name="NavTip" DockPanel.Dock="Bottom" Style="{StaticResource MutedWrap}" FontSize="12" Margin="10,0" Width="190" HorizontalAlignment="Left"
                    Text="Closing the window keeps PC Monitor running in the tray. Use Exit in the tray menu to quit."/>

@@ -36,6 +36,7 @@ static class Program
 
         var svc = new FakeServices
         {
+            Settings = new Settings(Christmas: args.Contains("--xmas")), // the README shots stay plain in December too
             Fans = fans, Profile = profile, RunningDryRun = false,
             Result = new AutoConfigResult(true, profile,
                 [], ["Fan #1: raised the first point from 18% to the 22% stall duty.",

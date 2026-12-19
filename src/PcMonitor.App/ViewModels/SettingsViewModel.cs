@@ -93,6 +93,17 @@ public sealed class SettingsViewModel : Observable
         catch (Exception e) { StatusIsError = true; Status = "Could not save: " + e.Message; }
     }
     public RelayCommand ToggleAutostart { get; }
+    /// <summary>The Christmas layer; applied and saved at once.</summary>
+    public bool Christmas
+    {
+        get => Xmas.IsOn(_svc.Settings.Christmas, DateTime.Now);
+        set
+        {
+            try { _svc.SaveSettings(_svc.Settings with { Christmas = value }); StatusIsError = false; Status = "Saved."; }
+            catch (Exception e) { StatusIsError = true; Status = "Could not save: " + e.Message; }
+            Raise(nameof(Christmas));
+        }
+    }
     public string TriggerText { get => _trigger; set => Set(ref _trigger, value); }
     public string ReleaseText { get => _release; set => Set(ref _release, value); }
     public string Model { get => _model; set => Set(ref _model, value); }
