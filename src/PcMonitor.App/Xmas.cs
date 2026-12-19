@@ -7,7 +7,7 @@ using System.Windows.Threading;
 
 namespace PcMonitor.App;
 
-/// <summary>The Christmas layer: caps and snow on the cards, frost and falling snow over the window. Purely decorative, never takes a click.</summary>
+/// <summary>The Christmas layer: snow on the cards, one Santa cap, frost and falling snow over the window. Purely decorative, never takes a click.</summary>
 public static class Xmas
 {
     /// <summary>Without a choice in Settings the theme shows itself in December only.</summary>
@@ -19,33 +19,41 @@ public static class Xmas
     public static bool GetOn(DependencyObject o) => (bool)o.GetValue(OnProperty);
     public static void SetOn(DependencyObject o, bool v) => o.SetValue(OnProperty, v);
 
-    /// <summary>Puts a cap and a ridge of snow on this element while <see cref="OnProperty"/> is true.</summary>
+    /// <summary>A ridge of snow along the top of this element while <see cref="OnProperty"/> is true.</summary>
+    public static readonly DependencyProperty SnowProperty = DependencyProperty.RegisterAttached("Snow", typeof(bool), typeof(Xmas),
+        new PropertyMetadata(false, (o, e) => { if (e.NewValue is true && o is FrameworkElement el) el.Loaded += (_, _) => Adorn(el, false); }));
+    public static bool GetSnow(DependencyObject o) => (bool)o.GetValue(SnowProperty);
+    public static void SetSnow(DependencyObject o, bool v) => o.SetValue(SnowProperty, v);
+
+    /// <summary>A Santa cap on the top left corner of this element while <see cref="OnProperty"/> is true.</summary>
     public static readonly DependencyProperty CapProperty = DependencyProperty.RegisterAttached("Cap", typeof(bool), typeof(Xmas),
-        new PropertyMetadata(false, (o, e) => { if (e.NewValue is true && o is FrameworkElement el) el.Loaded += AddCap; }));
+        new PropertyMetadata(false, (o, e) => { if (e.NewValue is true && o is FrameworkElement el) el.Loaded += (_, _) => Adorn(el, true); }));
     public static bool GetCap(DependencyObject o) => (bool)o.GetValue(CapProperty);
     public static void SetCap(DependencyObject o, bool v) => o.SetValue(CapProperty, v);
 
-    static void AddCap(object sender, RoutedEventArgs e)
+    static void Adorn(FrameworkElement el, bool cap)
     {
-        var el = (FrameworkElement)sender;
         // Loaded can fire again for the same element; the layer of a scroll viewer scrolls and clips with it.
-        if (AdornerLayer.GetAdornerLayer(el) is { } layer && layer.GetAdorners(el)?.OfType<CapAdorner>().Any() != true)
-            layer.Add(new CapAdorner(el));
+        if (AdornerLayer.GetAdornerLayer(el) is { } layer && layer.GetAdorners(el)?.OfType<XmasAdorner>().Any() != true)
+            layer.Add(new XmasAdorner(el, cap));
     }
 
     internal static T Frozen<T>(T f) where T : Freezable { f.Freeze(); return f; }
     internal static SolidColorBrush Ink(byte a, byte r, byte g, byte b) => Frozen(new SolidColorBrush(Color.FromArgb(a, r, g, b)));
 }
 
-sealed class CapAdorner : Adorner, IMultiValueConverter
+sealed class XmasAdorner : Adorner, IMultiValueConverter
 {
     static readonly Brush Red = Xmas.Ink(255, 0xD2, 0x3B, 0x42), Fold = Xmas.Ink(255, 0xA8, 0x2A, 0x33),
         Snow = Xmas.Ink(255, 0xF3, 0xF8, 0xFA), Shade = Xmas.Ink(255, 0xC6, 0xD6, 0xDE);
     static readonly Geometry Body = Xmas.Frozen(Geometry.Parse("M3,24 C4,12 10,-3 24,-5 C36,-6 43,4 43,15 C39,9 34,7 30,9 C32,14 32,19 32,24 Z"));
     static readonly Geometry Crease = Xmas.Frozen(Geometry.Parse("M30,9 C27,5 22,4 18,6 C24,9 27,15 27,24 L32,24 C32,19 32,14 30,9 Z"));
 
-    public CapAdorner(FrameworkElement card) : base(card)
+    readonly bool cap;
+
+    public XmasAdorner(FrameworkElement card, bool cap) : base(card)
     {
+        this.cap = cap;
         IsHitTestVisible = false;
         var b = new MultiBinding { Converter = this };
         b.Bindings.Add(new Binding { Source = card, Path = new PropertyPath(Xmas.OnProperty) });
@@ -58,14 +66,17 @@ sealed class CapAdorner : Adorner, IMultiValueConverter
 
     protected override void OnRender(DrawingContext dc)
     {
+        if (cap) { DrawCap(dc); return; }
         double w = AdornedElement.RenderSize.Width;
         if (w < 50) return;
         var ridge = Ridge(w);
         dc.PushTransform(new TranslateTransform(0, 1.5)); dc.DrawGeometry(Shade, null, ridge); dc.Pop();
         dc.DrawGeometry(Snow, null, ridge);
+    }
 
-        // The cap leans on the top left corner, clear of the headings, which start 24 in.
-        dc.PushTransform(new ScaleTransform(0.74, 0.74)); // small enough to stay under a heading 20 above the card
+    static void DrawCap(DrawingContext dc)
+    {
+        dc.PushTransform(new ScaleTransform(0.74, 0.74));
         dc.PushTransform(new TranslateTransform(-11, -17)); dc.PushTransform(new RotateTransform(-24, 18, 26));
         dc.DrawGeometry(Red, null, Body); dc.DrawGeometry(Fold, null, Crease);
         dc.DrawEllipse(Shade, null, new Point(43.5, 17.7), 4.6, 4.6); dc.DrawEllipse(Snow, null, new Point(43, 17), 4.4, 4.4);

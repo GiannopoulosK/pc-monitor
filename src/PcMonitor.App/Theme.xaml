@@ -72,7 +72,7 @@
     <Setter Property="BorderThickness" Value="1"/>
     <Setter Property="CornerRadius" Value="{StaticResource RadiusCard}"/>
     <Setter Property="Padding" Value="24"/>
-    <Setter Property="app:Xmas.Cap" Value="True"/>
+    <Setter Property="app:Xmas.Snow" Value="True"/>
   </Style>
   <Style x:Key="HRule" TargetType="Border">
     <Setter Property="Height" Value="1"/><Setter Property="Background" Value="{StaticResource Rule}"/>

@@ -131,7 +131,7 @@
           <Grid MinHeight="56">
             <StackPanel VerticalAlignment="Center" Margin="0,8">
               <TextBlock Text="Christmas theme"/>
-              <TextBlock Text="Caps, frost and falling snow over the window. Turns on by itself in December until you choose here." Style="{StaticResource Small}"/>
+              <TextBlock Text="A Santa cap, frost and falling snow over the window. Turns on by itself in December until you choose here." Style="{StaticResource Small}"/>
             </StackPanel>
             <CheckBox IsChecked="{Binding Christmas}" Content="On" HorizontalAlignment="Right" VerticalAlignment="Center" Width="120"/>
           </Grid>

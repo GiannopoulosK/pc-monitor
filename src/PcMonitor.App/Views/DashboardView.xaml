@@ -98,7 +98,7 @@
           <TextBlock Text="Dashboard" Style="{StaticResource H1}"/>
           <TextBlock Text="{Binding FindingText}" Style="{StaticResource FindingText}"/>
         </StackPanel>
-        <Button Grid.Column="1" Content="Auto-configure" Style="{StaticResource PrimaryButton}" VerticalAlignment="Top"
+        <Button Grid.Column="1" Content="Auto-configure" Style="{StaticResource PrimaryButton}" VerticalAlignment="Top" app:Xmas.Cap="True"
                 Command="{Binding DataContext.Navigate, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="AutoConfig"/>
       </Grid>
 
