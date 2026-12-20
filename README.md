@@ -1,6 +1,6 @@
 # PC Monitor
 
-A Windows fan controller and monitor, in the spirit of ASUS AI Suite. It reads your CPU and GPU temperatures, drives your motherboard fan headers, and can set up a fan curve for each fan on its own, with a local language model (Ollama) or without one.
+A Windows fan controller and monitor, in the spirit of ASUS AI Suite. It reads your CPU and GPU temperatures, drives your motherboard fan headers, and can set up a fan curve for each fan on its own, with a local language model (Ollama or llama.cpp) or without one.
 
 Built with C# and WPF on .NET 10, using [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) for sensors and fan control.
 
@@ -9,7 +9,7 @@ Built with C# and WPF on .NET 10, using [LibreHardwareMonitor](https://github.co
 ## Features
 
 - **Safety rule:** every fan goes to 100% when the CPU or GPU reaches the trigger temperature (60 °C by default), whatever else is set. A separate guard process puts the fans back under BIOS control if the app crashes.
-- **Auto-configure:** spins each fan through its speeds to find where it stalls and how fast it gets, then builds a curve per fan. It can ask a local Ollama model (default `gemma4:12b`) for curves fitted to your PC, or use a generic curve with no model at all.
+- **Auto-configure:** spins each fan through its speeds to find where it stalls and how fast it gets, then builds a curve per fan. It can ask a local model in Ollama (default `gemma4:12b`) or llama.cpp for curves fitted to your PC, or use a generic curve with no model at all.
 - **Modes:** Silent, Standard and Full for all fans, plus I / II / III buttons to set one fan on its own. Silent ends at the trigger temperature; Full ends when both temperatures drop below 27 °C.
 - **Quiet idle:** after a calm minute (CPU, GPU and RAM under 40%, temperatures under 45 °C), case fans stop and the CPU fan runs just above its stall speed.
 - **Boost:** while a game or a local LLM is running, raises its priority, switches Windows to the High performance plan, and can apply a mild GPU overclock. Everything is put back when it stops.
@@ -29,7 +29,7 @@ The screenshots use sample sensor data.
 - Windows 10 or 11, run as administrator (needed to read sensors and set fan speeds).
 - [.NET 10 SDK](https://dotnet.microsoft.com/download) to build.
 - The [PawnIO](https://pawnio.eu) driver, which LibreHardwareMonitor 0.9.6 uses to reach the motherboard's fan controller.
-- Optional: [Ollama](https://ollama.com) with a model pulled, for language-model auto-configure.
+- Optional, for language-model auto-configure: [Ollama](https://ollama.com) with a model pulled, or a running llama.cpp `llama-server` (put its address, usually `http://localhost:8080`, in Settings, **Server URL**).
 
 ## Build and run
 

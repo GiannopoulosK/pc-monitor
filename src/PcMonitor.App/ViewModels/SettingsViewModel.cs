@@ -131,7 +131,7 @@ public sealed class SettingsViewModel : Observable
             return $"Release must be 1 to 10 \u00b0C below the trigger ({t - 10:0.#} to {t - 1:0.#} \u00b0C).";
         if (string.IsNullOrWhiteSpace(model)) return "Model name is required.";
         if (!Uri.TryCreate(url, UriKind.Absolute, out var u) || u.Scheme is not ("http" or "https"))
-            return "Ollama URL must start with http:// or https://.";
+            return "Server URL must start with http:// or https://.";
         return null;
     }
 

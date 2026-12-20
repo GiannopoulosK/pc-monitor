@@ -4,6 +4,7 @@ using System.Text.Json;
 
 namespace PcMonitor.Core.Llm;
 
+/// <summary>Asks an Ollama server, or a llama.cpp server (llama-server) at the same setting.</summary>
 public sealed class OllamaClient
 {
     readonly HttpClient http;
@@ -42,13 +43,26 @@ public sealed class OllamaClient
         try
         {
             var body = new { model, system, prompt, stream = false, think = false, format = schema, options = new { temperature = 0.2 } };
-            using var resp = await http.PostAsJsonAsync($"{baseUrl.TrimEnd('/')}/api/generate", body, cts.Token);
+            using var first = await http.PostAsJsonAsync($"{baseUrl.TrimEnd('/')}/api/generate", body, cts.Token);
+            // 404: Ollama without this model, or llama.cpp, which has no such address. Only llama.cpp answers the second one then.
+            var llamaCpp = first.StatusCode == HttpStatusCode.NotFound;
+            using var second = !llamaCpp ? null : await http.PostAsJsonAsync($"{baseUrl.TrimEnd('/')}/v1/chat/completions", new
+            {
+                model, stream = false, temperature = 0.2,
+                messages = new[] { new { role = "system", content = system }, new { role = "user", content = prompt } },
+                response_format = new { type = "json_object", schema },
+                chat_template_kwargs = new { enable_thinking = false },
+            }, cts.Token);
+            var resp = second ?? first;
             if (resp.StatusCode == HttpStatusCode.NotFound)
                 throw new OllamaException($"Ollama model {model} not found at {baseUrl} — run `ollama pull {model}`.");
             if (!resp.IsSuccessStatusCode)
-                throw new OllamaException($"Ollama at {baseUrl} (model {model}) returned HTTP {(int)resp.StatusCode}.");
+                throw new OllamaException($"{(llamaCpp ? "llama.cpp" : "Ollama")} at {baseUrl} (model {model}) returned HTTP {(int)resp.StatusCode}.");
             using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(cts.Token));
-            return doc.RootElement.GetProperty("response").GetString() ?? "";
+            if (!llamaCpp) return doc.RootElement.GetProperty("response").GetString() ?? "";
+            var choices = doc.RootElement.GetProperty("choices");
+            var text = choices.GetArrayLength() == 0 ? null : choices[0].GetProperty("message").GetProperty("content").GetString();
+            return string.IsNullOrWhiteSpace(text) ? throw new OllamaException($"llama.cpp at {baseUrl} (model {model}) sent an empty reply.") : text;
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {

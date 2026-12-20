@@ -44,14 +44,14 @@
       <ContentControl Classes="Card">
         <StackPanel>
           <TextBlock Text="Language model" Classes="H2" Margin="0,12,0,4"/>
-          <HeaderedContentControl Classes="Row first" Header="Use a language model" Tag="On: Auto-configure asks a local Ollama model for curves fitted to this PC. Off: a generic curve per fan, from its lowest stable speed to 100% at the trigger. No Ollama needed.">
+          <HeaderedContentControl Classes="Row first" Header="Use a language model" Tag="On: Auto-configure asks a local model (Ollama or llama.cpp) for curves fitted to this PC. Off: a generic curve per fan, from its lowest stable speed to 100% at the trigger. No model needed.">
             <CheckBox IsChecked="{Binding UseLlm}" Content="On" AutomationProperties.Name="Use a language model"/>
           </HeaderedContentControl>
-          <HeaderedContentControl Classes="Row" Header="Model name" Tag="The Ollama model that proposes fan curves.">
+          <HeaderedContentControl Classes="Row" Header="Model name" Tag="llama.cpp ignores this unless it serves several models.">
             <TextBox Text="{Binding Model}" Width="280" AutomationProperties.Name="Model name"/>
           </HeaderedContentControl>
-          <HeaderedContentControl Classes="Row" Header="Ollama URL" Tag="Usually http://localhost:11434.">
-            <TextBox Text="{Binding OllamaUrl}" Width="280" AutomationProperties.Name="Ollama URL"/>
+          <HeaderedContentControl Classes="Row" Header="Server URL" Tag="Ollama: port 11434. llama.cpp: port 8080, without /v1.">
+            <TextBox Text="{Binding OllamaUrl}" Width="280" AutomationProperties.Name="Server URL"/>
           </HeaderedContentControl>
         </StackPanel>
       </ContentControl>

@@ -51,6 +51,31 @@ public class OllamaClientTests
     }
 
     [Fact]
+    public async Task AsksLlamaCppWhenTheServerHasNoOllamaAddress()
+    {
+        var h = new Handler((r, _) => Task.FromResult(r.RequestUri!.AbsolutePath == "/v1/chat/completions"
+            ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("""{"choices":[{"message":{"content":"hello"}}]}""") }
+            : new HttpResponseMessage(HttpStatusCode.NotFound)));
+        Assert.Equal("hello", await Client(h).GenerateAsync("p", ReplyParser.Schema, "sys", default));
+        using var doc = JsonDocument.Parse(h.Body!);
+        var root = doc.RootElement;
+        Assert.Equal(["sys", "p"], root.GetProperty("messages").EnumerateArray().Select(m => m.GetProperty("content").GetString()));
+        Assert.Equal("object", root.GetProperty("response_format").GetProperty("schema").GetProperty("type").GetString());
+        Assert.False(root.GetProperty("chat_template_kwargs").GetProperty("enable_thinking").GetBoolean());
+    }
+
+    [Theory]
+    [InlineData("""{"choices":[]}""")]
+    [InlineData("""{"choices":[{"message":{"content":null}}]}""")]
+    public async Task AnEmptyLlamaCppReplyIsAReadableError(string reply)
+    {
+        var h = new Handler((r, _) => Task.FromResult(r.RequestUri!.AbsolutePath.StartsWith("/v1/")
+            ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(reply) }
+            : new HttpResponseMessage(HttpStatusCode.NotFound)));
+        await Assert.ThrowsAsync<OllamaException>(() => Client(h).GenerateAsync("p", ReplyParser.Schema, default));
+    }
+
+    [Fact]
     public async Task ConnectionRefusedMentionsUrl()
     {
         var h = new Handler((_, _) => throw new HttpRequestException("refused"));

@@ -102,7 +102,7 @@
             <StackPanel VerticalAlignment="Center" Margin="0,8">
               <TextBlock Text="Use a language model"/>
               <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" TextTrimming="None" MaxWidth="480" HorizontalAlignment="Left"
-                         Text="On: Auto-configure asks a local Ollama model for curves fitted to this PC. Off: a generic curve per fan, from its lowest stable speed to 100% at the trigger. No Ollama needed."/>
+                         Text="On: Auto-configure asks a local model (Ollama or llama.cpp) for curves fitted to this PC. Off: a generic curve per fan, from its lowest stable speed to 100% at the trigger. No model needed."/>
             </StackPanel>
             <CheckBox IsChecked="{Binding UseLlm}" Content="On" HorizontalAlignment="Right" VerticalAlignment="Center" Width="120"/>
           </Grid>
@@ -110,15 +110,15 @@
           <Grid MinHeight="56">
             <StackPanel VerticalAlignment="Center" Margin="0,8">
               <TextBlock Text="Model name"/>
-              <TextBlock Text="The Ollama model that proposes fan curves." Style="{StaticResource Small}"/>
+              <TextBlock Text="llama.cpp ignores this unless it serves several models." Style="{StaticResource Small}"/>
             </StackPanel>
             <TextBox Text="{Binding Model, UpdateSourceTrigger=PropertyChanged}" Width="280" HorizontalAlignment="Right" VerticalAlignment="Center"/>
           </Grid>
           <Border Style="{StaticResource HRule}"/>
           <Grid MinHeight="56">
             <StackPanel VerticalAlignment="Center" Margin="0,8">
-              <TextBlock Text="Ollama URL"/>
-              <TextBlock Text="Usually http://localhost:11434." Style="{StaticResource Small}"/>
+              <TextBlock Text="Server URL"/>
+              <TextBlock Text="Ollama: port 11434. llama.cpp: port 8080, without /v1." Style="{StaticResource Small}"/>
             </StackPanel>
             <TextBox Text="{Binding OllamaUrl, UpdateSourceTrigger=PropertyChanged}" Width="280" HorizontalAlignment="Right" VerticalAlignment="Center"/>
           </Grid>
