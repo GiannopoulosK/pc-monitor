@@ -85,7 +85,9 @@ static class Program
         foreach (var f in hw.Fans)
             Console.WriteLine($"  {f.Id}: {Fmt.Rpm(s.FanRpm.GetValueOrDefault(f.Id))}, {Fmt.Pct(s.FanDutyPct.GetValueOrDefault(f.Id))}, {(f.Controllable ? "can be controlled" : "read only")}");
         foreach (var d in hw.Diagnostics) Console.WriteLine("Note: " + d);
-        if (Running()) { Console.WriteLine("Helper: in use by the PC Monitor that is running now"); return 0; } // it talks to one app at a time
+        if (new ProfileStore(Folder).LoadSettings().DryRun) Console.WriteLine("Dry run: on, so no fan is moved. Turn it off in Settings, then restart PC Monitor.");
+        // It talks to one app at a time, so do not ask it while the app runs.
+        if (Running() && File.Exists(HelperServer.SocketPath)) { Console.WriteLine("Helper: in use by the PC Monitor that is running now"); return 0; }
         using var helper = new HelperClient();
         Console.WriteLine(helper.Send("ping") is { } e ? "Helper: not reachable, so fan speeds cannot be set. " + e : "Helper: running");
         return 0;

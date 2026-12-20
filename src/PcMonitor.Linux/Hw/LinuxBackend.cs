@@ -61,6 +61,9 @@ public sealed class LinuxBackend : IHardwareBackend
         else if (!canWrite) _diag.Add("The helper that moves the fans is not running, so the fans stay automatic. Run: sudo systemctl "
             // The Arch package has one service per user id; install.sh writes a single one.
             + (File.Exists("/usr/lib/systemd/system/pc-monitor-helper@.service") ? "enable --now pc-monitor-helper@$(id -u)" : "start pc-monitor-helper") + ", then restart PC Monitor.");
+        // The kernel's nct6683 driver calls its chip nct6687 too, but the device keeps the driver's name.
+        if (_fans.Any(f => !f.Pwm && f.Id.Contains("nct6683")))
+            _diag.Add("The case fans are read only because Linux loaded the driver nct6683. Many MSI boards need the driver nct6687d instead; see docs/linux.md.");
         if (_nv.CardPresent && !_nv.Asleep && _nv.Read() is null && _gpuDir is null)
             _diag.Add("The NVIDIA card has no sensors without NVIDIA's own driver; only the CPU temperature is watched.");
         if (state is not null) RecoverState();

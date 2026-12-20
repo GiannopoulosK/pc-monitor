@@ -55,6 +55,16 @@ public class LinuxBackendTests
     }
 
     [Fact]
+    public void SaysWhichDriverMakesMsiFansReadOnly()
+    {
+        using var pc = new FakePc();
+        using (var ok = new LinuxBackend(pc.Root)) Assert.DoesNotContain(ok.Diagnostics, d => d.Contains("nct6687d"));
+        pc.Put("sys/class/hwmon/hwmon1/name", "nct6683"); // fan3 has no control
+        using var hw = new LinuxBackend(pc.Root);
+        Assert.Contains(hw.Diagnostics, d => d.Contains("nct6687d"));
+    }
+
+    [Fact]
     public void SetsAndGivesBack()
     {
         using var pc = new FakePc();

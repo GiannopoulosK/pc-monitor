@@ -1,6 +1,6 @@
 # PC Monitor on Linux
 
-**Not yet tested on real hardware.** It has run on Linux with made-up sensors only. Go through the steps below in order and stop at the first one that looks wrong.
+**Fan control is not yet tested on real hardware.** On one real PC only the sensors have been read so far. Go through the steps below in order and stop at the first one that looks wrong.
 
 Needs a 64-bit Intel or AMD PC with systemd (Ubuntu, Debian, Fedora, Arch, Mint and most others).
 
@@ -57,6 +57,14 @@ Close other fan software first (fancontrol, CoolerControl, thinkfan, nbfc): two 
 
 - **Desktop:** install `lm-sensors`, run `sudo sensors-detect` and accept the defaults, restart, and try `--status` again. Many boards need `sudo modprobe nct6775` (Nuvoton chips) or `sudo modprobe it87` (ITE chips).
 - **Fans show a speed but "read only":** the driver does not allow control. Check that the fan header is not set to a locked mode in the BIOS.
+- **MSI board, fans "read only", and `nct6683` in their names:** Linux loaded its own `nct6683` driver, which only reads on these boards. Install [nct6687d](https://github.com/Fred78290/nct6687d) (Arch: `nct6687d-dkms-git` from the AUR, plus the headers of your kernel), then make it load instead and restart:
+
+  ```sh
+  echo "blacklist nct6683" | sudo tee /etc/modprobe.d/nct6683_blacklist.conf
+  echo "nct6687" | sudo tee /etc/modules-load.d/nct6687.conf
+  ```
+
+  Also remove `nct6683` from `/etc/conf.d/lm_sensors` or `/etc/modules-load.d` if it is listed there. This driver is not part of Linux and not ours.
 - **Laptop:** many do not let the system control their fans. PC Monitor then only shows temperatures, which is the expected result and not a fault.
 - **ThinkPad:** control is off by default. Put `options thinkpad_acpi fan_control=1` in `/etc/modprobe.d/thinkpad_acpi.conf` and restart.
 
