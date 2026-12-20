@@ -25,7 +25,16 @@ To take it off again: `sudo sh pc-monitor/install.sh remove`
 
 ### Arch Linux
 
-The AUR package is `pc-monitor-git`; its files are in `tools/linux/aur`. If you used `install.sh` before, remove that copy first. After installing, start the helper for your own account:
+The package is not on the AUR yet, because new AUR accounts are closed. Build the same package from this repository:
+
+```sh
+sudo pacman -S --needed base-devel git
+git clone -b linux https://github.com/arisgk3/pc-monitor.git
+cd pc-monitor/tools/linux/aur
+makepkg -si
+```
+
+To update, run `makepkg -Csi` there again; it fetches the newest code itself. If you used `install.sh` before, remove that copy first. After installing, start the helper for your own account:
 
 ```sh
 sudo systemctl enable --now pc-monitor-helper@$(id -u)
