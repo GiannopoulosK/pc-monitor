@@ -194,7 +194,7 @@ public class LinuxBackendTests
         using var root = new LinuxBackend(pc.Root);
         var helper = new HelperServer(root, () => null, (_, _, _) => { }, (_, _) => null);
         using var app = new LinuxBackend(pc.Root, remote: helper.Handle);
-        File.SetUnixFileMode(Path.Combine(pc.Root, FakePc.Asus + "pwm2_enable"), UnixFileMode.UserRead);
+        var sw = new FileInfo(Path.Combine(pc.Root, FakePc.Asus + "pwm2_enable")) { IsReadOnly = true };
         var clock = new Clock();
         using var loop = new ControlLoop(app, () => null, () => new Settings(), Path.Combine(pc.Root, "hb"), clock);
         for (var i = 0; i < 8; i++) { loop.TickOnce(); clock.Now += TimeSpan.FromSeconds(1); }
@@ -204,6 +204,7 @@ public class LinuxBackendTests
         Assert.Equal("2", pc.Get(FakePc.Asus + "pwm1_enable")); // not held at full speed by the failing fan
         root.FailSafe();
         Assert.False(root.Holding); // a switch that never took has nothing to put back
+        sw.IsReadOnly = false; // Windows cannot delete the folder otherwise
     }
 
     [Theory]
