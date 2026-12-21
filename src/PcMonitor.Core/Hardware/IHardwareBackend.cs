@@ -2,7 +2,9 @@ namespace PcMonitor.Core.Hardware;
 
 public enum FanKind { Motherboard, Gpu }
 
-public record FanChannel(string Id, string Name, FanKind Kind, bool Controllable);
+/// <param name="OnOff">The fan only switches between full speed and its own automatic curve (many laptops): a duty
+/// of 100 means full speed and anything less means automatic. It has no stall speed, so auto-configure leaves it out.</param>
+public record FanChannel(string Id, string Name, FanKind Kind, bool Controllable, bool OnOff = false);
 
 public record SensorSnapshot(DateTime At, double? CpuTempC, double? GpuTempC, double? CpuLoadPct,
     double? GpuLoadPct, double? CpuClockMhz, double? GpuClockMhz,

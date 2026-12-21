@@ -43,6 +43,28 @@ public class AutoConfiguratorTests
         Assert.Equal(1, waits);
     }
 
+    [Fact]
+    public async Task On_off_fans_are_left_out_of_the_tests_and_the_profile()
+    {
+        var hw = Hw(Cpu, new FanChannel("sw", "Laptop Fan", FanKind.Motherboard, true, OnOff: true));
+        var r = await Make(hw, (_, _, _) => Task.FromResult(Reply(("cpu", Good)))).RunAsync(null, default);
+        Assert.True(r.Ok, r.Error);
+        Assert.Equal(["cpu"], r.FanTests.Select(t => t.FanId));
+        Assert.Equal(["cpu"], r.Proposed!.Fans.Select(f => f.FanId));
+    }
+
+    [Fact]
+    public async Task Only_on_off_fans_stop_before_any_test_or_model_call()
+    {
+        var hw = Hw(new FanChannel("sw", "Laptop Fan", FanKind.Motherboard, true, OnOff: true));
+        var asked = false;
+        var r = await Make(hw, (_, _, _) => { asked = true; return Task.FromResult(""); }).RunAsync(null, default);
+        Assert.False(r.Ok);
+        Assert.Contains("full speed and automatic", r.Error);
+        Assert.False(asked);
+        Assert.Empty(hw.SetDutyCalls);
+    }
+
     private static string Reply(params (string id, string pts)[] curves) =>
         "{\"curves\":[" + string.Join(",", curves.Select(c => $"{{\"fanId\":\"{c.id}\",\"points\":{c.pts},\"reason\":\"r\"}}")) + "]}";
 

@@ -6,12 +6,15 @@ using PcMonitor.Linux.Hw;
 
 namespace PcMonitor.Linux.Tests;
 
-/// <summary>A folder that looks like /sys and /proc of a desktop with a Nuvoton board chip.</summary>
+/// <summary>A folder that looks like /sys and /proc of a desktop with a Nuvoton board chip, or of an ASUS laptop.</summary>
 public sealed class FakePc : IDisposable
 {
     public string Root { get; } = Path.Combine(Path.GetTempPath(), "pcm-" + Guid.NewGuid().ToString("N")[..8]);
-    public FakePc(bool amdGpu = false)
+    public const string Asus = "sys/class/hwmon/hwmon1/";
+    /// <param name="asusLaptop">Instead of the board chip, asus-wmi's two fans: a speed and an on/off switch each, no pwmN.</param>
+    public FakePc(bool amdGpu = false, bool asusLaptop = false)
     {
+        if (asusLaptop) { Laptop(); return; }
         Put("sys/class/hwmon/hwmon0/name", "coretemp");
         Put("sys/class/hwmon/hwmon0/temp1_input", "47000"); Put("sys/class/hwmon/hwmon0/temp1_label", "Package id 0");
         Put("sys/class/hwmon/hwmon0/temp2_input", "99000"); Put("sys/class/hwmon/hwmon0/temp2_label", "Core 0");
@@ -26,6 +29,16 @@ public sealed class FakePc : IDisposable
         if (!amdGpu) return;
         Put("sys/class/hwmon/hwmon2/name", "amdgpu"); Put("sys/class/hwmon/hwmon2/temp1_input", "51000");
         Put("sys/class/hwmon/hwmon2/device/gpu_busy_percent", "12"); Put("sys/class/hwmon/hwmon2/freq1_input", "1500000000");
+    }
+    private void Laptop()
+    {
+        Put("sys/class/hwmon/hwmon0/name", "k10temp");
+        Put("sys/class/hwmon/hwmon0/temp1_input", "47000"); Put("sys/class/hwmon/hwmon0/temp1_label", "Tctl");
+        Put(Asus + "name", "asus");
+        Put(Asus + "fan1_input", "0"); Put(Asus + "fan1_label", "cpu_fan"); Put(Asus + "pwm1_enable", "2");
+        // asus-wmi reports 0 for the GPU fan until something is written, although it is automatic.
+        Put(Asus + "fan2_input", "0"); Put(Asus + "fan2_label", "gpu_fan"); Put(Asus + "pwm2_enable", "0");
+        Put("proc/stat", "cpu  100 0 100 800 0 0 0 0 0 0\n"); Put("proc/meminfo", "MemTotal: 1000 kB\nMemAvailable: 600 kB\n");
     }
     public static string Pwm(int n) => "sys/class/hwmon/hwmon1/pwm" + n;
     public void Put(string f, string v) { var p = Path.Combine(Root, f); Directory.CreateDirectory(Path.GetDirectoryName(p)!); File.WriteAllText(p, v); }
@@ -139,6 +152,75 @@ public class LinuxBackendTests
         for (var i = 0; i < 8; i++) { loop.TickOnce(); clock.Now += TimeSpan.FromSeconds(1); }
         Assert.Equal(mode, loop.Mode);
         if (mode != "Normal") Assert.Equal(pwm, pc.Get(FakePc.Pwm(1))); else Assert.NotEqual("255", pc.Get(FakePc.Pwm(1)));
+    }
+
+    [Fact]
+    public void AnAsusLaptopsFansSwitchBetweenFullSpeedAndAutomatic()
+    {
+        using var pc = new FakePc(asusLaptop: true);
+        using var hw = new LinuxBackend(pc.Root);
+        Assert.All(hw.Fans, f => Assert.True(f.Controllable && f.OnOff));
+        Assert.Equal(["asus/fan1", "asus/fan2"], hw.Fans.Select(f => f.Id));
+        Assert.Contains(hw.Diagnostics, d => d.Contains("full speed and automatic"));
+        Assert.DoesNotContain(hw.Diagnostics, d => d.Contains("does not let programs"));
+        Assert.Null(hw.Read().FanDutyPct["asus/fan1"]);
+
+        hw.SetDuty("asus/fan1", 100);
+        Assert.Equal("0", pc.Get(FakePc.Asus + "pwm1_enable"));
+        hw.SetDuty("asus/fan1", 99);
+        Assert.Equal("2", pc.Get(FakePc.Asus + "pwm1_enable"));
+        hw.SetDuty("asus/fan2", 100);
+        hw.RestoreDefault("asus/fan2");
+        Assert.Equal("2", pc.Get(FakePc.Asus + "pwm2_enable")); // automatic, not the 0 it reported at first
+    }
+
+    [Fact]
+    public void AnAsusFanLeftAtFullSpeedByAKilledHelperGoesBackToAutomatic()
+    {
+        using var pc = new FakePc(asusLaptop: true);
+        var state = Path.Combine(pc.Root, "state");
+        new LinuxBackend(pc.Root, state: state).SetDuty("asus/fan1", 100); // never disposed: killed
+        Assert.Equal("0", pc.Get(FakePc.Asus + "pwm1_enable"));
+        using var again = new LinuxBackend(pc.Root, state: state);
+        Assert.Equal("2", pc.Get(FakePc.Asus + "pwm1_enable"));
+        Assert.False(again.Holding);
+    }
+
+    [Fact]
+    public void AnAsusFanWhoseSwitchFailsIsGivenUpAndTheOtherStaysAutomatic()
+    {
+        // Seen on a Zenbook 14: pwm2_enable reads 0 but every write fails with an I/O error.
+        using var pc = new FakePc(asusLaptop: true);
+        using var root = new LinuxBackend(pc.Root);
+        var helper = new HelperServer(root, () => null, (_, _, _) => { }, (_, _) => null);
+        using var app = new LinuxBackend(pc.Root, remote: helper.Handle);
+        File.SetUnixFileMode(Path.Combine(pc.Root, FakePc.Asus + "pwm2_enable"), UnixFileMode.UserRead);
+        var clock = new Clock();
+        using var loop = new ControlLoop(app, () => null, () => new Settings(), Path.Combine(pc.Root, "hb"), clock);
+        for (var i = 0; i < 8; i++) { loop.TickOnce(); clock.Now += TimeSpan.FromSeconds(1); }
+        Assert.False(app.Fans.Single(f => f.Id == "asus/fan2").Controllable);
+        Assert.Contains(app.Diagnostics, d => d.Contains("gpu_fan refuses"));
+        Assert.Equal("Normal", loop.Mode);
+        Assert.Equal("2", pc.Get(FakePc.Asus + "pwm1_enable")); // not held at full speed by the failing fan
+        root.FailSafe();
+        Assert.False(root.Holding); // a switch that never took has nothing to put back
+    }
+
+    [Theory]
+    [InlineData("47000", "Normal", "2")]
+    [InlineData("60000", "Safety 100%", "0")]
+    public void TheLoopRunsAnAsusLaptopsFans(string cpu, string mode, string enable)
+    {
+        using var pc = new FakePc(asusLaptop: true);
+        pc.Put("sys/class/hwmon/hwmon0/temp1_input", cpu);
+        using var hw = new LinuxBackend(pc.Root);
+        var clock = new Clock();
+        using var loop = new ControlLoop(hw, () => null, () => new Settings(), Path.Combine(pc.Root, "hb"), clock);
+        for (var i = 0; i < 8; i++) { loop.TickOnce(); clock.Now += TimeSpan.FromSeconds(1); }
+        Assert.Equal(mode, loop.Mode);
+        Assert.Empty(loop.Warnings);
+        Assert.Equal(enable, pc.Get(FakePc.Asus + "pwm1_enable"));
+        Assert.Equal(enable, pc.Get(FakePc.Asus + "pwm2_enable"));
     }
 
     sealed class Clock : TimeProvider { public DateTimeOffset Now = DateTimeOffset.UnixEpoch; public override DateTimeOffset GetUtcNow() => Now; }

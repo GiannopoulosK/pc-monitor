@@ -83,7 +83,7 @@ static class Program
         Console.WriteLine($"RAM  {Fmt.Pct(s.RamLoadPct)} used");
         Console.WriteLine(hw.Fans.Count == 0 ? "Fans: none found" : "Fans:");
         foreach (var f in hw.Fans)
-            Console.WriteLine($"  {f.Id}: {Fmt.Rpm(s.FanRpm.GetValueOrDefault(f.Id))}, {Fmt.Pct(s.FanDutyPct.GetValueOrDefault(f.Id))}, {(f.Controllable ? "can be controlled" : "read only")}");
+            Console.WriteLine($"  {f.Id}: {Fmt.Rpm(s.FanRpm.GetValueOrDefault(f.Id))}, {Fmt.Pct(s.FanDutyPct.GetValueOrDefault(f.Id))}, {(!f.Controllable ? "read only" : f.OnOff ? "full speed or automatic only" : "can be controlled")}");
         foreach (var d in hw.Diagnostics) Console.WriteLine("Note: " + d);
         if (new ProfileStore(Folder).LoadSettings().DryRun) Console.WriteLine("Dry run: on, so no fan is moved. Turn it off in Settings, then restart PC Monitor.");
         // It talks to one app at a time, so do not ask it while the app runs.

@@ -26,7 +26,8 @@ public static class DutyPlanner
             {
                 curve = FanCurve.SafeDefault(UnknownStallDutyPct);
                 source = DefaultSource(fan);
-                warn.Add($"Fan '{fan.Name}' ({fan.Id}) is not in the saved profile; using safe default curve.");
+                // An on/off fan is never in a profile: below 100 its own automatic curve runs it.
+                if (!fan.OnOff) warn.Add($"Fan '{fan.Name}' ({fan.Id}) is not in the saved profile; using safe default curve.");
             }
             else (curve, source) = (entry.Curve, entry.Source);
 

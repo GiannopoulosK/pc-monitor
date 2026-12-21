@@ -10,7 +10,11 @@ public sealed class LinuxBackend : IHardwareBackend
 {
     private const int GiveUpAfter = 3;
 
-    private sealed record Fan(string Id, string Name, FanKind Kind, string Dir, int N, bool Pwm, int Nv = -1)
+    /// <summary>pwmN_enable values of an on/off fan, as asus-wmi takes them: 0 runs it at full speed, 2 hands it to the firmware.</summary>
+    private const int SwitchFull = 0, SwitchAuto = 2;
+
+    /// <param name="Switch">An on/off fan: it has pwmN_enable but no pwmN, so it only knows full speed and automatic.</param>
+    private sealed record Fan(string Id, string Name, FanKind Kind, string Dir, int N, bool Pwm, int Nv = -1, bool Switch = false)
     {
         public string File(string suffix = "") => Path.Combine(Dir, "pwm" + N + suffix);
         public string Rpm => Path.Combine(Dir, $"fan{N}_input");
@@ -30,6 +34,8 @@ public sealed class LinuxBackend : IHardwareBackend
     private readonly List<Fan> _fans = [];
     private readonly Dictionary<string, Original> _originals = [];
     private readonly Dictionary<string, int> _refused = [];
+    /// <summary>The last value written to each on/off fan's switch.</summary>
+    private readonly Dictionary<string, int> _switched = [];
     private readonly object _lock = new();
     private readonly string? _gpuDir;
     private string[] _cpuTemps = [];
@@ -64,6 +70,9 @@ public sealed class LinuxBackend : IHardwareBackend
         // The kernel's nct6683 driver calls its chip nct6687 too, but the device keeps the driver's name.
         if (_fans.Any(f => !f.Pwm && f.Id.Contains("nct6683")))
             _diag.Add("The case fans are read only because Linux loaded the driver nct6683. Many MSI boards need the driver nct6687d instead; see docs/linux.md.");
+        if (_fans.Any(f => f.Switch))
+            _diag.Add("This laptop's fans can only be switched between full speed and automatic. Full mode and the safety rule run them at full speed; "
+                + "otherwise the laptop's own fan curve runs them. Auto-configure leaves them out.");
         if (_nv.CardPresent && !_nv.Asleep && _nv.Read() is null && _gpuDir is null)
             _diag.Add("The NVIDIA card has no sensors without NVIDIA's own driver; only the CPU temperature is watched.");
         if (state is not null) RecoverState();
@@ -77,7 +86,7 @@ public sealed class LinuxBackend : IHardwareBackend
         {
             lock (_lock)
                 return _fans.Select(f => new FanChannel(f.Id, _names?.TryGetValue(f.Id, out var n) == true ? n : f.Name, f.Kind,
-                    _canWrite && f.Pwm && _refused.GetValueOrDefault(f.Id) < GiveUpAfter)).ToList();
+                    _canWrite && f.Pwm && _refused.GetValueOrDefault(f.Id) < GiveUpAfter, f.Switch)).ToList();
         }
     }
 
@@ -143,7 +152,11 @@ public sealed class LinuxBackend : IHardwareBackend
             if (!File.Exists(Path.Combine(dir, $"fan{n}_input"))) continue; // a control without a speed reading cannot be tested for its stall speed
             var name = Sys.Text(Path.Combine(dir, $"fan{n}_label")) is { Length: > 0 } l ? l : gpu ? "GPU Fan" : $"Fan #{n}";
             if (_fans.Any(f => f.Name == name)) name += $" ({chip})";
-            _fans.Add(new Fan($"{id}/fan{n}", name, gpu ? FanKind.Gpu : FanKind.Motherboard, dir, n, OwnerCanWrite(Path.Combine(dir, "pwm" + n))));
+            var pwm = OwnerCanWrite(Path.Combine(dir, "pwm" + n));
+            // ASUS laptops (asus-wmi) have no speed setting, only a switch between full speed and automatic. Other drivers
+            // may give pwmN_enable other meanings, so the switch is only trusted on this one.
+            var on = !pwm && chip == "asus" && OwnerCanWrite(Path.Combine(dir, $"pwm{n}_enable"));
+            _fans.Add(new Fan($"{id}/fan{n}", name, gpu ? FanKind.Gpu : FanKind.Motherboard, dir, n, pwm || on, Switch: on));
         }
     }
 
@@ -169,7 +182,8 @@ public sealed class LinuxBackend : IHardwareBackend
         var duty = new Dictionary<string, double?>();
         foreach (var f in _fans)
             if (f.Nv >= 0) { var s = _nv.ReadFan(f.Nv); rpm[f.Id] = s.Rpm; duty[f.Id] = s.DutyPct; }
-            else { rpm[f.Id] = Sys.Number(f.Rpm); duty[f.Id] = Sys.Number(f.File(), 2.55); }
+            // An on/off fan has no duty to show; its speed is in rpm.
+            else { rpm[f.Id] = Sys.Number(f.Rpm); duty[f.Id] = f.Switch ? null : Sys.Number(f.File(), 2.55); }
         return new SensorSnapshot(DateTime.UtcNow, cpu, gpuT, CpuLoad(), gpuL, CpuClock(), gpuC, rpm, duty, Ram());
     }
 
@@ -220,6 +234,18 @@ public sealed class LinuxBackend : IHardwareBackend
             if (!_canWrite || _refused.GetValueOrDefault(fanId) >= GiveUpAfter) return;
             if (_remote is not null) { SetRemote(f, pct); return; }
             if (f.Nv >= 0) { Remember(fanId, new Original(2, 0)); _nv.SetFan(f.Nv, pct); return; }
+            if (f.Switch)
+            {
+                var want = pct >= 99.5 ? SwitchFull : SwitchAuto;
+                // Each write calls into the firmware, so write only when it changes, or when the firmware changed it.
+                // Not by the read-back alone: asus-wmi can report 0 for an automatic fan, which would hide a switch that refuses.
+                if (_switched.GetValueOrDefault(fanId, -1) == want && Sys.Number(f.File("_enable")) == want) return;
+                Sys.Write(f.File("_enable"), want);
+                _switched[fanId] = want;
+                // Handed back as automatic whatever it read before; a switch that refused changed nothing to hand back.
+                Remember(fanId, new Original(SwitchAuto, 0));
+                return;
+            }
             Remember(fanId, new Original((int?)Sys.Number(f.File("_enable")), (int)(Sys.Number(f.File()) ?? 255)));
             // Checked every time: after sleep many boards quietly go back to automatic.
             if (Sys.Number(f.File("_enable")) is { } e && e != 1) Sys.Write(f.File("_enable"), 1);
@@ -273,13 +299,13 @@ public sealed class LinuxBackend : IHardwareBackend
         }
         catch
         {
-            Sys.Write(f.File(), 255);
+            if (f.Switch) Sys.Write(f.File("_enable"), SwitchFull); else Sys.Write(f.File(), 255);
             throw;
         }
     }
 
     private void Remember(string id, Original o) { if (_originals.TryAdd(id, o)) SaveState(); }
-    private void Forget(string id) { _originals.Remove(id); SaveState(); }
+    private void Forget(string id) { _originals.Remove(id); _switched.Remove(id); SaveState(); }
 
     private void SaveState()
     {

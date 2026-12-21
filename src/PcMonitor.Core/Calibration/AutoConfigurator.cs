@@ -41,10 +41,14 @@ public sealed class AutoConfigurator
     public async Task<AutoConfigResult> RunAsync(IProgress<string>? progress, CancellationToken ct,
         IReadOnlyList<FanTestResult>? knownTests = null)
     {
-        var fans = _hw.Fans.Where(f => f.Controllable).ToList();
+        var fans = _hw.Fans.Where(f => f.Controllable && !f.OnOff).ToList();
         if (knownTests is not null) fans = fans.Where(f => knownTests.Any(t => t.FanId == f.Id)).ToList();
         var tests = knownTests?.ToList() ?? new List<FanTestResult>();
         var notes = new List<string>();
+        if (fans.Count == 0)
+            return Fail(tests, notes, _hw.Fans.Any(f => f.Controllable && f.OnOff)
+                ? "This PC's fans only switch between full speed and automatic, so there is no curve to set up. Full mode and the safety rule still use them."
+                : "No fan can be controlled, so there is nothing to set up.");
         try
         {
             foreach (var f in knownTests is null ? fans : [])

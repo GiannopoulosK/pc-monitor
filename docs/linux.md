@@ -66,6 +66,7 @@ Close other fan software first (fancontrol, CoolerControl, thinkfan, nbfc): two 
 
   Also remove `nct6683` from `/etc/conf.d/lm_sensors` or `/etc/modules-load.d` if it is listed there. This driver is not part of Linux and not ours.
 - **Laptop:** many do not let the system control their fans. PC Monitor then only shows temperatures, which is the expected result and not a fault.
+- **ASUS laptop, fans "full speed or automatic only":** the firmware only lets programs switch each fan between full speed and its own automatic curve. Full mode and the safety rule use full speed; otherwise the laptop runs them. Auto-configure leaves them out. A fan whose switch the firmware refuses (on some models the GPU fan) is left automatic after three tries.
 - **ThinkPad:** control is off by default. Put `options thinkpad_acpi fan_control=1` in `/etc/modprobe.d/thinkpad_acpi.conf` and restart.
 
 ## Good to know

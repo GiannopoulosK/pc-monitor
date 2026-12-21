@@ -25,6 +25,16 @@ public class DutyPlannerTests
     }
 
     [Fact]
+    public void An_on_off_fan_outside_the_profile_gets_no_warning_and_still_goes_to_100_when_hot()
+    {
+        var sw = new FanChannel("sw", "Laptop Fan", FanKind.Motherboard, true, OnOff: true);
+        var d = Run(P(), new[] { sw }, 40, 40, Ok, out var w);
+        Assert.Empty(w);
+        Assert.True(d["sw"] < 100);
+        Assert.Equal(100, Run(P(), new[] { sw }, 40, 40, new SafetyState(true, false, false), out _)["sw"]);
+    }
+
+    [Fact]
     public void Max_source_takes_the_higher_evaluation()
     {
         var d = Run(P(("a", FanSource.MaxCpuGpu)), new[] { Fan("a") }, 30, 45, Ok, out _);
